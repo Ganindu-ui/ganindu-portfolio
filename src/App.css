@@ -679,19 +679,41 @@ body { margin: 0; min-width: 320px; }
   text-align: center;
 }
 .studio-manifesto-emblem {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+.studio-manifesto-icon-wrap {
   position: relative;
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: clamp(28px, 4vw, 44px);
+  width: 56px;
+  height: 56px;
 }
 .studio-manifesto-ring {
   position: absolute;
-  inset: -6px;
-  border-radius: 16px;
+  inset: -4px;
+  border-radius: 15px;
   border: 1px solid rgba(215, 250, 83, 0.38);
   animation: studio-manifesto-pulse 3.2s ease-in-out infinite;
+}
+.studio-manifesto-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.24em;
+  font-family: 'Manrope', Arial, sans-serif;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+.studio-manifesto-brand b {
+  font-weight: 800;
+  color: #f6f5f0;
+}
+.studio-manifesto-brand span {
+  font-weight: 500;
+  color: #d2d6ca;
 }
 .studio-manifesto-badge {
   display: grid;

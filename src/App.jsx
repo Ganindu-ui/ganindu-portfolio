@@ -310,13 +310,15 @@ function Manifesto() {
       <Motion.div
         className="studio-manifesto-emblem"
         style={reduced ? {} : { y: emblemY }}
-        initial={reduced ? false : { opacity: 0, scale: 0.7 }}
+        initial={reduced ? false : { opacity: 0, scale: 0.85 }}
         animate={inView ? { opacity: 1, scale: 1 } : {}}
         transition={{ duration: .7, ease }}
-        aria-hidden="true"
       >
-        <span className="studio-manifesto-ring" />
-        <span className="studio-manifesto-badge"><BrandMarkIcon /></span>
+        <span className="studio-manifesto-icon-wrap" aria-hidden="true">
+          <span className="studio-manifesto-ring" />
+          <span className="studio-manifesto-badge"><BrandMarkIcon /></span>
+        </span>
+        <span className="studio-manifesto-brand"><b>GTL</b> <span>Labs</span></span>
       </Motion.div>
       <Motion.blockquote
         className="studio-manifesto-quote"
