@@ -651,6 +651,13 @@ body { margin: 0; min-width: 320px; }
   pointer-events: none;
   will-change: transform;
 }
+.studio-manifesto-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .studio-manifesto-orbits {
   position: absolute;
   left: 50%;
@@ -755,6 +762,30 @@ body { margin: 0; min-width: 320px; }
 .studio-manifesto-word:hover {
   color: var(--lime);
   transform: translateY(-2px);
+}
+.studio-char {
+  position: relative;
+  display: inline;
+  opacity: 0;
+  transition: opacity .08s linear;
+}
+.studio-char.is-typed {
+  opacity: 1;
+}
+.studio-type-cursor {
+  display: inline-block;
+  width: 3px;
+  height: 0.85em;
+  margin-left: 3px;
+  vertical-align: -0.06em;
+  border-radius: 2px;
+  background: var(--lime);
+  box-shadow: 0 0 12px rgba(215, 250, 83, 0.75);
+  animation: studio-cursor-blink .85s steps(2, start) infinite;
+}
+@keyframes studio-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
 }
 .studio-manifesto-foot {
   width: min(140px, 32vw);
