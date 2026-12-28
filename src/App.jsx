@@ -134,6 +134,67 @@ function BrandLogo({ onClick }) {
   </a>;
 }
 
+const MANIFESTO_LINES = [
+  [{ text: '“BUILDING', tone: 'serif' }, { text: 'BEYOND THE EXPECTED,', tone: 'sans' }],
+  [{ text: 'BLENDING', tone: 'sans' }, { text: 'INTELLIGENCE', tone: 'serif-lime' }, { text: 'WITH', tone: 'sans' }],
+  [{ text: 'IMAGINATION,', tone: 'serif' }],
+  [{ text: 'AND TURNING COMPLEX IDEAS', tone: 'sans' }],
+  [{ text: 'INTO', tone: 'sans-muted' }],
+  [{ text: 'MEANINGFUL', tone: 'serif-lime' }, { text: 'DIGITAL', tone: 'sans' }],
+  [{ text: 'EXPERIENCES.”', tone: 'serif' }],
+];
+
+function Manifesto() {
+  const section = useRef(null);
+  const reduced = useReducedMotion();
+  const inView = useInView(section, { once: true, amount: 0.2 });
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'end start'] });
+  const emblemY = useTransform(scrollYProgress, [0, 1], [24, -24]);
+  const glowScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.85, 1.12, 0.92]);
+  const quoteY = useTransform(scrollYProgress, [0, 1], [18, -18]);
+
+  return <section ref={section} className="studio-manifesto" aria-label="GTL Labs philosophy">
+    <Motion.div className="studio-manifesto-glow" aria-hidden="true" style={reduced ? {} : { scale: glowScale }} />
+    <div className="studio-manifesto-orbits" aria-hidden="true" />
+    <div className="studio-shell studio-manifesto-inner">
+      <Motion.div
+        className="studio-manifesto-emblem"
+        style={reduced ? {} : { y: emblemY }}
+        initial={reduced ? false : { opacity: 0, scale: 0.7 }}
+        animate={inView ? { opacity: 1, scale: 1 } : {}}
+        transition={{ duration: .7, ease }}
+        aria-hidden="true"
+      >
+        <span className="studio-manifesto-ring" />
+        <span className="studio-manifesto-badge"><BrandMarkIcon /></span>
+      </Motion.div>
+      <Motion.blockquote className="studio-manifesto-quote" style={reduced ? {} : { y: quoteY }}>
+        {MANIFESTO_LINES.map((line, i) => (
+          <span className="studio-manifesto-line-mask" key={i}>
+            <Motion.span
+              className="studio-manifesto-line"
+              initial={reduced ? false : { opacity: 0, y: 34 }}
+              animate={inView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: .72, delay: i * 0.085, ease }}
+            >
+              {line.map((part, j) => (
+                <span key={j} className={`studio-manifesto-word is-${part.tone}`}>{part.text}</span>
+              ))}
+            </Motion.span>
+          </span>
+        ))}
+      </Motion.blockquote>
+      <Motion.div
+        className="studio-manifesto-foot"
+        initial={reduced ? false : { opacity: 0, scaleX: 0 }}
+        animate={inView ? { opacity: 1, scaleX: 1 } : {}}
+        transition={{ duration: .9, delay: .55, ease }}
+        aria-hidden="true"
+      />
+    </div>
+  </section>;
+}
+
 function SplashScreen({ onComplete }) {
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -397,6 +458,7 @@ function App() {
       <main id="main-content">
         <Hero />
         <CapabilitiesStrip technologies={data.hero?.tech_stack || []} />
+        <Manifesto />
         <Work projects={projects} />
         <Services skills={data.skills || []} technologies={data.hero?.tech_stack || []} />
         <About />
