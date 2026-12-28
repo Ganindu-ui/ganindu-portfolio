@@ -1,6 +1,6 @@
 # Ganindu Studio
 
-An independent digital studio portfolio built with React, Vite, Framer Motion, Three.js, React Icons and EmailJS. The startup name and visual identity are a proposed direction, pending the owner's review; the website uses the existing portfolio's genuine project descriptions and screenshots.
+An independent digital studio portfolio built with React, Vite, Framer Motion, React Icons and EmailJS. The startup name and visual identity are a proposed direction, pending the owner's review; the website uses the existing portfolio's genuine project descriptions and screenshots.
 
 ## Development
 
@@ -21,16 +21,13 @@ The public site reads from the existing PortfolioContext, so project ordering, f
 
 The updated visual system uses a cinematic charcoal and acid-lime identity, custom metallic sculpture artwork (an original generated decorative image, not a client project), bold editorial typography, real project screenshots in presentation frames, and a high-contrast layout. Framer Motion drives the entrance choreography, scroll parallax, project reveal/filter transitions, gallery transitions and services accordion; the technology strip pauses on hover and the reduced-motion preference is respected. No reference site's identity or layouts have been copied. No fabricated clients, metrics, testimonials or team members have been introduced.
 
-## Motion-led studio update
+## Studio profile
 
-- Original procedural 3D metallic ribbon with continuous rotation, pointer response, adaptive resolution and offscreen pausing. Static artwork remains available for reduced-motion users and devices without WebGL.
-- Interactive selected-project stage with directional transitions, project selector, complete filterable index, and existing case-study galleries.
-- Native scroll-driven capability showcase with sticky active-service navigation, overlapping project visuals and animated crossfades; no scroll hijacking or video playback. Keyboard/click navigation and reduced-motion manual selection are supported.
-- A company-focused studio introduction, approach and footer replace the public personal biography, résumé, certificates, personal social links and portrait favicon. The original admin data/files are retained; this is a public presentation change, not deletion of personal records from the repository.
+The public site presents a company-focused studio profile instead of a personal biography, portrait, résumé, credentials, or personal social links. The original content and assets remain in the repository and admin data.
 
 ## Verification
 
-The public code has focused Node tests covering project filters, ordering, missing images and external links. Additional regression tests cover identical-write suppression and preservation of manual source HMR. The development autosave now initializes a baseline from the loaded data, writes only actual admin edits, skips identical data, and suppresses only the known internal write HMR event. Manual file edits still hot-reload normally. Run targeted lint with `npx eslint src/App.jsx src/utils/studio.js src/components/admin/AdminAuthModal.jsx`. Three.js is lazy-loaded for the animated hero; static artwork is retained for reduced-motion and unsupported WebGL environments. The existing project-wide lint errors in other admin/context/Vite files are outside this redesign.
+The public code has focused Node tests covering project filters, ordering, missing images and external links. Additional regression tests cover identical-write suppression and preservation of manual source HMR. The development autosave now initializes a baseline from the loaded data, writes only actual admin edits, skips identical data, and suppresses only the known internal write HMR event. Manual file edits still hot-reload normally. Run targeted lint with `npx eslint src/App.jsx src/utils/studio.js src/components/admin/AdminAuthModal.jsx`. The site uses the existing React/Vite dependencies. The existing project-wide lint errors in other admin/context/Vite files are outside this redesign.
 
 ## Important deployment notes
 

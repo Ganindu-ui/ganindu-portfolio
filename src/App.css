@@ -383,3 +383,24 @@ body { margin: 0; min-width: 320px; }
   .studio .studio-service-button { grid-template-columns: minmax(0,1fr) 35px; }
   .studio-service-detail p { padding-left: 0; }
 }
+
+/* Studio profile */
+.studio-company-intro {display:grid;grid-template-columns:1fr .8fr;gap:clamp(35px,7vw,110px);align-items:end;}
+.studio-company-intro .studio-kicker {margin-bottom:15px;}
+.studio-company-intro h2 i {color:#60693b;}
+.studio-company-description {display:grid;gap:17px;font-size:17px;color:#51564c;}
+.studio-company-description .studio-text-link {color:#181b13;justify-self:start;}
+.studio-company-process {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:65px;border-top:1px solid #b9bcb1;border-bottom:1px solid #b9bcb1;}
+.studio-process-card {padding:27px 25px 32px;border-right:1px solid #b9bcb1;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;gap:25px;}
+.studio-process-card:first-child {padding-left:0;}
+.studio-process-card:last-child {border:0;}
+.studio-process-card h3 {font-size:clamp(29px,3.5vw,48px);display:flex;align-items:center;justify-content:space-between;}
+.studio-process-card h3 svg {font-size:24px;color:#6b7b33;transition:transform .3s;}
+.studio-process-card:hover h3 svg {transform:translate(5px,-5px);}
+.studio-process-card p {color:#55594d;font-size:15px;}
+
+@media(max-width:700px) {
+.studio-company-intro {grid-template-columns:1fr;gap:24px;}
+.studio-company-process {grid-template-columns:1fr;margin-top:35px;}
+.studio-process-card,.studio-process-card:first-child {padding:20px 0;min-height:0;border-right:none;border-bottom:1px solid #b9bcb1;gap:12px;}
+}
