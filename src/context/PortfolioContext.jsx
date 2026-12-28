@@ -5,7 +5,7 @@ const LOCAL_STORAGE_KEY = 'ganindu_portfolio_data_v2';
 const AUTH_KEY = 'ganindu_portfolio_admin_auth';
 const DELETED_DEFAULTS_KEY = 'ganindu_portfolio_deleted_default_projects';
 
-const RETIRED_DEFAULT_PROJECT_IDS = new Set(['proj_1', 'proj_3', 'proj_4', 'proj_5']);
+const RETIRED_DEFAULT_PROJECT_IDS = new Set(['proj_1', 'proj_3', 'proj_4', 'proj_5', 'proj_8']);
 
 // Keep the visitor's saved projects, but surface default projects that were
 // added to defaultData.js after their last save (e.g. new portfolio entries),

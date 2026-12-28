@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v8",
+  dataVersion: "2026-12-28_v9",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -184,19 +184,6 @@ export const DEFAULT_PORTFOLIO_DATA = {
       status: "completed",
       isPinned: false,
       order: 9
-    },
-    {
-      id: "proj_8",
-      title: "Vehicle Transfer Booking System",
-      date: "Oct 2026",
-      images: [],
-      desc: "A custom standalone vehicle transfer booking system for geethlanka.com — a 10-step customer booking wizard covering route selection, live fleet availability and distance-based pricing, backed by a full operations back office (fleet, pricing, multi-currency exchange rates, payment gateways, bookings, CRM and reports). Built on Laravel 12 with Blade + vanilla JS, OpenStreetMap/OSRM routing with offline fallback, Stripe/PayPal/Bank-transfer payments behind a single driver interface, queued email notifications and a test suite covering pricing maths, booking lifecycle and security (tampering, CSRF, XSS). Embedded into the client's existing site with a direct \"Book a ride\" entry point.",
-      tags: ["Laravel", "PHP", "MySQL", "Blade", "Vite", "OpenStreetMap", "Stripe", "PayPal"],
-      link: "https://geethlanka.com/booking",
-      repo: "https://github.com/Ganindu-ui/Geethlanka-Booking-System.git",
-      status: "completed",
-      isPinned: false,
-      order: 10
     }
   ],
   certificates: [
