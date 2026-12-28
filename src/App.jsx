@@ -162,22 +162,6 @@ const MANIFESTO_LINES = [
   [{ text: 'EXPERIENCES.”', tone: 'serif' }],
 ];
 
-const MANIFESTO_TOKENS = (() => {
-  let offset = 0;
-  const lines = MANIFESTO_LINES.map((line) =>
-    line.map((part) => {
-      const start = offset;
-      offset += part.text.length;
-      return { ...part, start, chars: Array.from(part.text) };
-    })
-  );
-  return {
-    lines,
-    total: offset,
-    fullText: MANIFESTO_LINES.map((line) => line.map((p) => p.text).join(' ')).join(' '),
-  };
-})();
-
 function StarfieldCanvas({ active, reduced, scrollBoostRef }) {
   const canvasRef = useRef(null);
 
@@ -214,24 +198,6 @@ function StarfieldCanvas({ active, reduced, scrollBoostRef }) {
         bright: rand(i + 1600) > 0.84,
       };
     });
-
-    const meteors = [];
-    let nextMeteorAt = performance.now() + 1400;
-
-    const spawnMeteor = (now) => {
-      const angle = (Math.random() * 0.65 + 0.15) * (Math.random() > 0.5 ? 1 : -1) + (Math.random() > 0.5 ? 0 : Math.PI);
-      const speed = 0.42 + Math.random() * 0.35;
-      meteors.push({
-        x: 0.15 + Math.random() * 0.7,
-        y: 0.1 + Math.random() * 0.65,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        life: 0,
-        maxLife: 0.75 + Math.random() * 0.45,
-        lime: Math.random() > 0.45,
-      });
-      nextMeteorAt = now + 2200 + Math.random() * 3200;
-    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -286,57 +252,10 @@ function StarfieldCanvas({ active, reduced, scrollBoostRef }) {
           ctx.fill();
         }
 
-        // Motion tail aligned with each star's own trajectory
-        if (!reduced && (s.depth > 0.9 || boost > 0.08)) {
-          const mag = Math.hypot(s.vx, s.vy) || 0.01;
-          const trail = (4 + boost * 22) * s.depth;
-          ctx.strokeStyle = `rgba(${rgb}, ${(0.16 + boost * 0.2) * twinkle})`;
-          ctx.lineWidth = Math.max(0.6, s.r * 0.75);
-          ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(px - (s.vx / mag) * trail, py - (s.vy / mag) * trail);
-          ctx.stroke();
-        }
-
         ctx.fillStyle = `rgba(${rgb}, ${(0.45 + s.depth * 0.38) * twinkle})`;
         ctx.beginPath();
         ctx.arc(px, py, s.r, 0, Math.PI * 2);
         ctx.fill();
-      }
-
-      // Occasional realistic shooting stars across varied directions
-      if (!reduced) {
-        if (now >= nextMeteorAt && meteors.length < 2) spawnMeteor(now);
-        for (let i = meteors.length - 1; i >= 0; i--) {
-          const m = meteors[i];
-          m.life += dt;
-          if (m.life >= m.maxLife) { meteors.splice(i, 1); continue; }
-          m.x += m.vx * dt;
-          m.y += m.vy * dt;
-          const progress = m.life / m.maxLife;
-          const alpha = Math.sin(progress * Math.PI);
-          const mx = m.x * width;
-          const my = m.y * height;
-          const mag = Math.hypot(m.vx, m.vy) || 1;
-          const len = 55 + alpha * 45;
-          const tx = mx - (m.vx / mag) * len;
-          const ty = my - (m.vy / mag) * len;
-          const rgb = m.lime ? '215, 250, 83' : '246, 245, 240';
-          const grad = ctx.createLinearGradient(mx, my, tx, ty);
-          grad.addColorStop(0, `rgba(${rgb}, ${0.85 * alpha})`);
-          grad.addColorStop(1, `rgba(${rgb}, 0)`);
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(mx, my);
-          ctx.lineTo(tx, ty);
-          ctx.stroke();
-
-          ctx.fillStyle = `rgba(${rgb}, ${0.95 * alpha})`;
-          ctx.beginPath();
-          ctx.arc(mx, my, 1.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
 
       if (active && !reduced) raf = requestAnimationFrame(draw);
@@ -352,40 +271,43 @@ function StarfieldCanvas({ active, reduced, scrollBoostRef }) {
   return <canvas ref={canvasRef} className="studio-manifesto-stars" aria-hidden="true" />;
 }
 
+function ManifestoLine({ line, index, progress, reduced }) {
+  const start = index * 0.1;
+  const end = Math.min(1, start + 0.32);
+  const y = useTransform(progress, [start, end], ['110%', '0%']);
+  const opacity = useTransform(progress, [start, start + 0.12, end], [0, 0.8, 1]);
+
+  return <span className="studio-manifesto-line-mask">
+    <Motion.span className="studio-manifesto-line" style={reduced ? {} : { y, opacity }}>
+      {line.map((part, j) => (
+        <span key={j} className={`studio-manifesto-word is-${part.tone}`}>{part.text}</span>
+      ))}
+    </Motion.span>
+  </span>;
+}
+
 function Manifesto() {
   const section = useRef(null);
   const scrollBoostRef = useRef(0);
   const reduced = useReducedMotion();
   const inView = useInView(section, { once: true, amount: 0.15 });
   const visible = useInView(section, { amount: 0.05 });
-  const [typedCount, setTypedCount] = useState(() => (reduced ? MANIFESTO_TOKENS.total : 0));
 
   const { scrollYProgress } = useScroll({ target: section, offset: ['start end', 'end start'] });
-  const { scrollYProgress: typeProgress } = useScroll({ target: section, offset: ['start 0.88', 'center 0.36'] });
-  const smoothType = useSpring(typeProgress, { stiffness: 140, damping: 26, mass: 0.22 });
+  const { scrollYProgress: revealProgress } = useScroll({ target: section, offset: ['start 0.88', 'center 0.32'] });
+  const smoothReveal = useSpring(revealProgress, { stiffness: 120, damping: 24, mass: 0.25 });
 
-  useMotionValueEvent(smoothType, 'change', (v) => {
-    if (reduced) return;
-    const next = Math.round(Math.min(1, Math.max(0, v)) * MANIFESTO_TOKENS.total);
-    setTypedCount((prev) => {
-      if (prev !== next) scrollBoostRef.current = Math.min(1, scrollBoostRef.current + 0.35);
-      return prev === next ? prev : next;
-    });
+  useMotionValueEvent(smoothReveal, 'change', () => {
+    if (!reduced) scrollBoostRef.current = Math.min(1, scrollBoostRef.current + 0.25);
   });
-
-  useEffect(() => {
-    if (reduced) setTypedCount(MANIFESTO_TOKENS.total);
-  }, [reduced]);
 
   const emblemY = useTransform(scrollYProgress, [0, 1], [24, -24]);
   const glowScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.85, 1.12, 0.92]);
   const quoteY = useTransform(scrollYProgress, [0, 1], [18, -18]);
-  const activeCount = reduced ? MANIFESTO_TOKENS.total : typedCount;
 
   return <section ref={section} className="studio-manifesto" aria-label="GTL Labs philosophy">
     <StarfieldCanvas active={visible} reduced={!!reduced} scrollBoostRef={scrollBoostRef} />
     <Motion.div className="studio-manifesto-glow" aria-hidden="true" style={reduced ? {} : { scale: glowScale }} />
-    <div className="studio-manifesto-orbits" aria-hidden="true" />
     <div className="studio-shell studio-manifesto-inner">
       <Motion.div
         className="studio-manifesto-emblem"
@@ -400,32 +322,9 @@ function Manifesto() {
         </span>
         <span className="studio-manifesto-brand"><b>GTL</b> <span>Labs</span></span>
       </Motion.div>
-      <Motion.blockquote
-        className="studio-manifesto-quote"
-        style={reduced ? {} : { y: quoteY }}
-        aria-label={MANIFESTO_TOKENS.fullText}
-      >
-        {MANIFESTO_TOKENS.lines.map((line, i) => (
-          <span className="studio-manifesto-line-mask" key={i} aria-hidden="true">
-            <span className="studio-manifesto-line">
-              {line.map((part, j) => (
-                <span key={j} className={`studio-manifesto-word is-${part.tone}`}>
-                  {part.chars.map((ch, k) => {
-                    const idx = part.start + k;
-                    const isTyped = idx < activeCount;
-                    const showCursorHere = !reduced && ((activeCount === 0 && idx === 0) || (activeCount > 0 && idx === activeCount - 1));
-                    return (
-                      <span key={k} className={isTyped ? 'studio-char is-typed' : 'studio-char'}>
-                        {activeCount === 0 && showCursorHere && <span className="studio-type-cursor" />}
-                        {ch}
-                        {activeCount > 0 && showCursorHere && <span className="studio-type-cursor" />}
-                      </span>
-                    );
-                  })}
-                </span>
-              ))}
-            </span>
-          </span>
+      <Motion.blockquote className="studio-manifesto-quote" style={reduced ? {} : { y: quoteY }}>
+        {MANIFESTO_LINES.map((line, i) => (
+          <ManifestoLine key={i} line={line} index={i} progress={smoothReveal} reduced={!!reduced} />
         ))}
       </Motion.blockquote>
       <Motion.div
