@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v5",
+  dataVersion: "2026-12-28_v6",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -124,7 +124,7 @@ export const DEFAULT_PORTFOLIO_DATA = {
       id: "proj_11",
       title: "Sunworth Solar E-Commerce",
       date: "Oct 2026",
-      images: [],
+      images: ["/images/sunworth-solar.jpg"],
       desc: "A mobile-responsive full-stack e-commerce web application and certified solar hardware store for Sunworth Solar Engineering (client: Mr. Janaka Madawa Thilakarathne). Includes a modular landing page, shop with touch-friendly cart drawer and mobile checkout, project showcase, and lead-capture contact flow, backed by an admin CMS for products, projects, leads, content and media uploads. React 19 + Tailwind v4 frontend with a Node/Express + SQLite API secured by JWT auth. UI approved by the client — development and feature build-out ongoing.",
       tags: ["React", "TypeScript", "Vite", "Tailwind", "Framer Motion", "Node.js", "Express", "SQLite", "JWT"],
       link: "#",
