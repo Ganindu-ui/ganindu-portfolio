@@ -290,14 +290,15 @@ body { margin: 0; min-width: 320px; }
 .studio-work-item.item-1,.studio-work-item.item-2 { grid-column: span 5; }
 .studio-project-media { position: relative; overflow: hidden; }
 .studio-project-visual { aspect-ratio: 1.39; padding: 11% 7%; background: #b7b4ee; transition: background .4s; }
+.studio-project-visual.has-image { padding: 0; }
 .studio-work-item.item-1 .studio-project-visual { background: #1e211b; }
 .studio-work-item.item-2 .studio-project-visual { background: #becbd8; }
 .studio-work-item.item-3 .studio-project-visual { background: #d3c5b5; }
-.studio-project-frame { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; max-height: 100%; overflow: hidden; background: #fff; border-radius: 7px; box-shadow: 0 10px 45px #10151032; transform: translateY(0) scale(1); transition: transform .65s cubic-bezier(.2,.8,.2,1); }
-.studio-window-bar { min-height: 17px; background: #f1f1ef; display: flex; align-items: center; padding: 0 8px; gap: 4px; flex: 0 0 auto; }
-.studio-window-bar i { width: 4px; height: 4px; background: #9e9f96; border-radius: 50%; }
-.studio-project-frame img { max-height: 320px; height: auto; width: 100%; object-fit: cover; object-position: top; display: block; transition: none; min-height: 0; }
-.studio-project-card:hover .studio-project-frame { transform: translateY(-5px) scale(1.075); }
+.studio-project-frame { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 100%; max-height: 100%; overflow: hidden; background: #10110f; border-radius: 0; box-shadow: none; transform: translateY(0) scale(1); transition: transform .65s cubic-bezier(.2,.8,.2,1); }
+.studio-window-bar { min-height: 17px; background: #181a16; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; padding: 0 10px; gap: 5px; flex: 0 0 auto; }
+.studio-window-bar i { width: 5px; height: 5px; background: #6b6e64; border-radius: 50%; }
+.studio-project-frame img { flex: 1 1 auto; height: 100%; max-height: none; width: 100%; object-fit: cover; object-position: top center; display: block; transition: none; min-height: 0; }
+.studio-project-card:hover .studio-project-frame { transform: scale(1.04); }
 .studio-project-card:hover img { transform: none; }
 .studio-project-index { position: absolute; top: 13px; left: 15px; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #181914; background: #f8f8f0da; border-radius: 99px; padding: 5px 9px; }
 .studio-project-hover { position: absolute; bottom: 16px; right: 16px; background: var(--lime); color: #171914; border-radius: 99px; font-size: 12px; display: flex; align-items: center; gap: 12px; font-weight: 700; padding: 10px 14px; transform: translateY(150%); opacity: 0; transition: transform .4s cubic-bezier(.22,1,.36,1),opacity .25s; }
@@ -387,7 +388,8 @@ body { margin: 0; min-width: 320px; }
   .studio-project-grid { grid-template-columns: 1fr; gap: 34px; }
   .studio-work-item.item-0,.studio-work-item.item-1,.studio-work-item.item-2,.studio-work-item.item-3 { grid-column: 1; }
   .studio-project-visual { aspect-ratio: 1.35; padding: 11% 8%; }
-  .studio-project-frame img { max-height: 220px; }
+  .studio-project-visual.has-image { padding: 0; }
+  .studio-project-frame img { max-height: none; }
   .studio-project-hover { transform: none; opacity: 1; bottom: 9px; right: 9px; font-size: 10px; padding: 7px 9px; }
   .studio-services-heading { align-items: start; flex-direction: column; gap: 18px; padding-bottom: 28px; }
   .studio-service-layout { grid-template-columns: 1fr; gap: 26px; }
@@ -438,13 +440,13 @@ body { margin: 0; min-width: 320px; }
 }
 
 /* Scroll-linked depth sits on the existing artwork, not on the page layout. */
-.studio-project-frame { translate: 0 clamp(-14px, var(--project-drift, 0px), 14px); }
+.studio-project-frame { translate: none; }
 .studio-service-symbol { rotate: var(--symbol-rotation, 0deg); }
 .studio-tech-track[data-visible="false"] { animation-play-state: paused; }
 /* Keyboard navigation must never land on content that is still revealing. */
 .studio-scroll-reveal:focus-within { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 @media (max-width: 700px) {
-  .studio-project-frame { translate: 0 clamp(-7px, var(--project-drift, 0px), 7px); }
+  .studio-project-frame { translate: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio-scroll-reveal { opacity: 1 !important; transform: none !important; }
