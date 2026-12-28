@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v3",
+  dataVersion: "2026-12-28_v4",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -81,19 +81,6 @@ export const DEFAULT_PORTFOLIO_DATA = {
     }
   ],
   projects: [
-    {
-      id: "proj_1",
-      title: "Smart Inventory System",
-      date: "Feb 2026",
-      images: ["/images/SmartStock.png", "/images/SmartStock2.png"],
-      desc: "A full-stack inventory management system for tracking stock, managing products, and monitoring real-time inventory updates with an intuitive dashboard.",
-      tags: ["React", "Python", "Supabase", "PostgreSQL"],
-      link: "#",
-      repo: "https://github.com/Ganindu-ui/SmartInventory.git",
-      status: "completed",
-      isPinned: true,
-      order: 1
-    },
     {
       id: "proj_2",
       title: "Liwexa",

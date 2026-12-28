@@ -13,7 +13,7 @@ const NAV = [
 ];
 const FILTERS = [['all', 'All work'], ['pinned', 'Featured'], ['ongoing', 'In progress'], ['completed', 'Completed']];
 const PROJECT_TYPES = {
-  proj_1: 'Business software', proj_2: 'Legal technology', proj_6: 'Booking & automation',
+  proj_2: 'Legal technology', proj_6: 'Booking & automation',
   proj_7: 'E-commerce', proj_9: 'AI & knowledge systems', proj_11: 'E-commerce',
   proj_12: 'Team project', proj_13: 'Hospitality software', proj_10: 'Corporate website',
   proj_8: 'Booking & operations',
