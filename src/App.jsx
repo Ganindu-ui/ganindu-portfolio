@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import { AnimatePresence, MotionConfig, motion as Motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, useInView } from 'framer-motion';
 import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX, FiPlus, FiMinus, FiGlobe } from 'react-icons/fi';
@@ -121,16 +121,34 @@ function CapabilitiesStrip({ technologies }) {
 }
 
 function BrandMarkIcon() {
-  return <svg viewBox="0 0 32 32" fill="none">
-    <path d="M19.5 8.5H12.5A4.5 4.5 0 0 0 8 13v6a4.5 4.5 0 0 0 4.5 4.5h6.5a4.5 4.5 0 0 0 4.5-4.5v-3.5H17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    <rect x="21" y="6.5" width="4.2" height="4.2" rx="1.1" fill="currentColor" />
+  const uid = useId().replace(/:/g, '');
+  return <svg viewBox="0 0 36 36" fill="none">
+    <defs>
+      <linearGradient id={uid + '-top'} x1="8" y1="19" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#b9e62a" />
+        <stop offset="55%" stopColor="#d7fa53" />
+        <stop offset="100%" stopColor="#f1ffad" />
+      </linearGradient>
+      <linearGradient id={uid + '-mid'} x1="15" y1="15" x2="29" y2="21" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#4e6410" />
+        <stop offset="100%" stopColor="#9ec426" />
+      </linearGradient>
+      <linearGradient id={uid + '-bot'} x1="6.5" y1="29.2" x2="29" y2="20.2" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#bfc4b6" />
+        <stop offset="55%" stopColor="#f6f5f0" />
+        <stop offset="100%" stopColor="#d7fa53" />
+      </linearGradient>
+    </defs>
+    <path d="M15.5 16.77L22.5 14.69L29 20.2L21.2 21.8L15.5 16.77Z" fill={`url(#${uid}-mid)`} />
+    <path d="M6.5 29.2L11.2 21.6L29 20.2L24.4 27.6L6.5 29.2Z" fill={`url(#${uid}-bot)`} />
+    <path d="M8 19L12.6 11.2L30 6.2L26.4 13.6L8 19Z" fill={`url(#${uid}-top)`} />
   </svg>;
 }
 
 function BrandLogo({ onClick }) {
   return <a href="#home" className="studio-brand" onClick={onClick} aria-label="GTL Labs home">
     <span className="studio-brand-mark" aria-hidden="true"><BrandMarkIcon /></span>
-    GTL Labs
+    <span className="studio-brand-text"><b>GTL</b> <span>Labs</span></span>
   </a>;
 }
 
@@ -236,7 +254,7 @@ function SplashScreen({ onComplete }) {
         >
           <BrandMarkIcon />
         </Motion.span>
-        <span className="studio-splash-name">GTL Labs</span>
+        <span className="studio-splash-name"><b>GTL</b> <span>Labs</span></span>
       </Motion.div>
       <Motion.p
         className="studio-splash-tagline"

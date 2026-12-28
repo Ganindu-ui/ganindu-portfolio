@@ -1,11 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="6" fill="#d7fa53" />
-  <path
-    d="M19.5 8.5H12.5A4.5 4.5 0 0 0 8 13v6a4.5 4.5 0 0 0 4.5 4.5h6.5a4.5 4.5 0 0 0 4.5-4.5v-3.5H17"
-    stroke="#111111"
-    stroke-width="2.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <rect x="21" y="6.5" width="4.2" height="4.2" rx="1.1" fill="#111111" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1a1e16" />
+      <stop offset="100%" stop-color="#0c0e0a" />
+    </linearGradient>
+    <linearGradient id="topBlade" x1="8" y1="19" x2="30" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#b9e62a" />
+      <stop offset="55%" stop-color="#d7fa53" />
+      <stop offset="100%" stop-color="#f1ffad" />
+    </linearGradient>
+    <linearGradient id="midFold" x1="15" y1="15" x2="29" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4e6410" />
+      <stop offset="100%" stop-color="#9ec426" />
+    </linearGradient>
+    <linearGradient id="botBlade" x1="6.5" y1="29.5" x2="28.5" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bfc4b6" />
+      <stop offset="55%" stop-color="#f6f5f0" />
+      <stop offset="100%" stop-color="#d7fa53" />
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="8.25" fill="url(#bg)" stroke="#d7fa53" stroke-opacity="0.38" stroke-width="1.5" />
+  <path d="M15.5 16.77L22.5 14.69L29 20.2L21.2 21.8L15.5 16.77Z" fill="url(#midFold)" />
+  <path d="M6.5 29.2L11.2 21.6L29 20.2L24.4 27.6L6.5 29.2Z" fill="url(#botBlade)" />
+  <path d="M8 19L12.6 11.2L30 6.2L26.4 13.6L8 19Z" fill="url(#topBlade)" />
 </svg>
