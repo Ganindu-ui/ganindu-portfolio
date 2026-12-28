@@ -120,16 +120,81 @@ function CapabilitiesStrip({ technologies }) {
   </div></div>;
 }
 
+function BrandMarkIcon() {
+  return <svg viewBox="0 0 32 32" fill="none">
+    <path d="M19.5 8.5H12.5A4.5 4.5 0 0 0 8 13v6a4.5 4.5 0 0 0 4.5 4.5h6.5a4.5 4.5 0 0 0 4.5-4.5v-3.5H17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <rect x="21" y="6.5" width="4.2" height="4.2" rx="1.1" fill="currentColor" />
+  </svg>;
+}
+
 function BrandLogo({ onClick }) {
   return <a href="#home" className="studio-brand" onClick={onClick} aria-label="GTL Labs home">
-    <span className="studio-brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" fill="none">
-        <path d="M19.5 8.5H12.5A4.5 4.5 0 0 0 8 13v6a4.5 4.5 0 0 0 4.5 4.5h6.5a4.5 4.5 0 0 0 4.5-4.5v-3.5H17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="21" y="6.5" width="4.2" height="4.2" rx="1.1" fill="currentColor" />
-      </svg>
-    </span>
+    <span className="studio-brand-mark" aria-hidden="true"><BrandMarkIcon /></span>
     GTL Labs
   </a>;
+}
+
+function SplashScreen({ onComplete }) {
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const timer = setTimeout(onComplete, reduced ? 200 : 1350);
+    const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') onComplete(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onComplete, reduced]);
+
+  return <Motion.div
+    className="studio-splash"
+    role="status"
+    aria-label="Loading GTL Labs"
+    onClick={onComplete}
+    initial={{ opacity: 1, y: 0 }}
+    exit={reduced ? { opacity: 0, transition: { duration: .2 } } : { y: '-100%', transition: { duration: .72, ease } }}
+  >
+    <div className="studio-splash-glow" aria-hidden="true" />
+    <div className="studio-splash-grid" aria-hidden="true" />
+    <div className="studio-splash-center">
+      <Motion.div
+        className="studio-splash-lockup"
+        initial={reduced ? false : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: .55, ease }}
+      >
+        <Motion.span
+          className="studio-brand-mark studio-splash-mark"
+          aria-hidden="true"
+          initial={reduced ? false : { scale: .75, rotate: -8 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ duration: .55, ease }}
+        >
+          <BrandMarkIcon />
+        </Motion.span>
+        <span className="studio-splash-name">GTL Labs</span>
+      </Motion.div>
+      <Motion.p
+        className="studio-splash-tagline"
+        initial={reduced ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: .45, delay: .18, ease }}
+      >
+        <span className="studio-dot" aria-hidden="true" /> Digital Design & Engineering
+      </Motion.p>
+      <div className="studio-splash-track" aria-hidden="true">
+        <Motion.div
+          className="studio-splash-bar"
+          initial={{ scaleX: reduced ? 1 : 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: reduced ? .15 : 1.15, ease: [0.65, 0, 0.35, 1] }}
+        />
+      </div>
+    </div>
+  </Motion.div>;
 }
 
 function Header({ onOpenAdmin }) {
@@ -259,7 +324,7 @@ function Services({ skills, technologies }) {
 
 function About() {
   return <section id="about" className="studio-shell studio-section studio-company">
-    <div className="studio-company-intro"><div><Reveal as="p" className="studio-kicker" distance={14}>About the studio</Reveal><SectionTitle first="Good ideas." italic="Built properly." /></div><Reveal className="studio-company-description" delay={.12} distance={24}><p>Ganindu Studio is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
+    <div className="studio-company-intro"><div><Reveal as="p" className="studio-kicker" distance={14}>About the studio</Reveal><SectionTitle first="Good ideas." italic="Built properly." /></div><Reveal className="studio-company-description" delay={.12} distance={24}><p>GTL Labs is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
     <div className="studio-company-process"><ScrollRule className="studio-process-rule" />{[['Discover','Understand the business, users and real problem.'],['Design','Shape the experience, architecture and visual direction.'],['Build','Develop, test and refine a solution that works.']].map(([title,desc],i)=><Reveal key={title} delay={i*.15} distance={44} className="studio-process-card"><span className="studio-kicker">0{i+1} / Our approach</span><h3>{title}<Arrow /></h3><p>{desc}</p></Reveal>)}</div>
   </section>;
 }
@@ -308,6 +373,8 @@ function Contact({ data }) {
 function App() {
   const { data, currentView, setCurrentView, isAdminAuthenticated } = usePortfolio();
   const [authOpen, setAuthOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const dismissSplash = useCallback(() => setShowSplash(false), []);
   const allowed = isAdminAuthenticated || data.adminSettings?.allowAutoLogin;
   const openAdmin = useCallback(() => {
     if (allowed) setCurrentView('admin'); else setAuthOpen(true);
@@ -322,6 +389,7 @@ function App() {
   if (currentView === 'admin') return allowed ? <AdminDashboard /> : <div className="admin-viewport"><AdminAuthModal isOpen onClose={() => setCurrentView('portfolio')} onSuccess={() => {}} /></div>;
   const projects = data.projects || [];
   return <MotionConfig reducedMotion="user">
+    <AnimatePresence>{showSplash && <SplashScreen key="splash" onComplete={dismissSplash} />}</AnimatePresence>
     <div className="studio">
       <ScrollProgress />
       <a className="studio-skip" href="#main-content">Skip to content</a>

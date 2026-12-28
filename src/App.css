@@ -495,3 +495,99 @@ body { margin: 0; min-width: 320px; }
 /* The heading masks are structural spans, so inherit the original heading color. */
 .studio h2.studio-scroll-title .studio-title-mask,
 .studio h2.studio-scroll-title .studio-title-mask > span { color: inherit; }
+
+/* Modern GTL Labs entry splash screen */
+.studio-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #090a08;
+  color: #f6f5f0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.studio-splash-glow {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(215, 250, 83, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 20% 80%, rgba(215, 250, 83, 0.06) 0%, transparent 42%);
+  pointer-events: none;
+}
+.studio-splash-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(circle at center, black 25%, transparent 78%);
+  pointer-events: none;
+}
+.studio-splash-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+}
+.studio-splash-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.studio-splash-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  background: #d7fa53;
+  color: #111;
+}
+.studio-splash-mark svg {
+  width: 32px;
+  height: 32px;
+}
+.studio-splash-name {
+  font-family: 'Manrope', Arial, sans-serif;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1;
+}
+.studio-splash-tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: 'DM Sans', Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #9fa396;
+}
+.studio-splash-tagline .studio-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #d7fa53;
+}
+.studio-splash-track {
+  width: min(240px, 68vw);
+  height: 2px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.studio-splash-bar {
+  width: 100%;
+  height: 100%;
+  background: #d7fa53;
+  transform-origin: 0 50%;
+}
