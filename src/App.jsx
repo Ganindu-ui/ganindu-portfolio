@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { AnimatePresence, MotionConfig, motion as Motion, useReducedMotion, useScroll, useSpring, useTransform, useInView } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion as Motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, useInView } from 'framer-motion';
 import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX, FiPlus, FiMinus, FiGlobe } from 'react-icons/fi';
 import { usePortfolio } from './context/PortfolioContext';
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -362,23 +362,170 @@ function Work({ projects }) {
 }
 
 function Services({ skills, technologies }) {
-  const [active, setActive] = useState(null);
+  const [collapsed, setCollapsed] = useState({});
+  const [scrollIdx, setScrollIdx] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' ? window.innerWidth > 900 : true);
+  const [maxTravel, setMaxTravel] = useState(640);
   const reduced = useReducedMotion();
-  const feature = useRef(null);
-  const symbolRotation = useScrollDrift(feature, ["-9deg", "0deg", "9deg"]);
-  return <section id="skills" className="studio-services">
-    <div className="studio-shell studio-section">
-      <div className="studio-services-heading"><div><Reveal as="p" className="studio-kicker" distance={14}>Our capabilities</Reveal><SectionTitle first="From concept" second="to " italic="creation." /></div><Reveal as="p" delay={.12} distance={20}>We bring together design, development and technology to build useful digital systems.</Reveal></div>
-      <div className="studio-service-layout">
-        <Reveal className="studio-service-feature" distance={48} wipe><Motion.span ref={feature} className="studio-service-symbol" style={{ "--symbol-rotation": symbolRotation }} aria-hidden="true"><FiArrowUpRight /></Motion.span><div><strong>Build with<br />purpose.</strong><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div></Reveal>
-        <div className="studio-service-list">
-          {skills.map((skill,i) => <Reveal key={skill.id} delay={Math.min(i, 5) * .075} distance={32}><div className={'studio-service-row ' + (active === skill.id ? 'active' : '')}><ScrollRule />
-            <button type="button" className="studio-service-button" aria-expanded={active === skill.id} aria-controls={'service-' + skill.id} onClick={() => setActive(active === skill.id ? null : skill.id)}><h3>{skill.title}</h3><span className="studio-service-icon">{active === skill.id ? <FiMinus /> : <FiPlus />}</span></button>
-            <Motion.div id={'service-' + skill.id} initial={false} animate={{ height: active === skill.id ? 'auto' : 0, opacity: active === skill.id ? 1 : 0 }} transition={{ duration: reduced ? 0 : .35, ease }} className="studio-service-detail" aria-hidden={active !== skill.id}><p>{skill.desc}</p></Motion.div>
-          </div></Reveal>)}
+  const sectionRef = useRef(null);
+  const rightViewportRef = useRef(null);
+  const rightTrackRef = useRef(null);
+
+  const pinned = isDesktop && !reduced && skills.length > 0;
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 901px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!pinned) return;
+    const viewport = rightViewportRef.current;
+    const track = rightTrackRef.current;
+    if (!viewport || !track) return;
+    const measure = () => {
+      const overflow = Math.max(320, track.scrollHeight - viewport.clientHeight + 28);
+      setMaxTravel(overflow);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(viewport);
+    ro.observe(track);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [pinned, skills.length, collapsed]);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start 76px', 'end end'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.28 });
+
+  useMotionValueEvent(smooth, 'change', (v) => {
+    if (!skills.length) return;
+    const idx = Math.min(skills.length - 1, Math.max(0, Math.floor(v * skills.length)));
+    setScrollIdx((prev) => (prev === idx ? prev : idx));
+  });
+
+  // Left side moves slowly; right side scrolls rapidly through all items; background drifts & rotates in depth
+  const leftY = useTransform(smooth, [0, 1], [26, -26]);
+  const rightY = useTransform(smooth, [0, 1], [24, -maxTravel]);
+  const symbolRotate = useTransform(smooth, [0, 1], ['-18deg', '28deg']);
+  const progressScale = useTransform(smooth, [0, 1], [0.08, 1]);
+  const bgGridY = useTransform(smooth, [0, 1], ['0px', '-240px']);
+  const bgOrb1Y = useTransform(smooth, [0, 1], ['22%', '-30%']);
+  const bgOrb1X = useTransform(smooth, [0, 0.5, 1], ['-6%', '8%', '-2%']);
+  const bgOrb2Y = useTransform(smooth, [0, 1], ['-22%', '28%']);
+  const bgRingRotate = useTransform(smooth, [0, 1], [0, 140]);
+  const bgRingY = useTransform(smooth, [0, 1], ['14%', '-18%']);
+
+  return <section
+    id="skills"
+    ref={sectionRef}
+    className={'studio-services' + (pinned ? ' is-pinned-stage' : '')}
+    style={pinned ? { minHeight: `calc(100vh + ${Math.round(maxTravel * 1.18)}px)` } : undefined}
+  >
+    <div className={pinned ? 'studio-services-pin' : 'studio-services-static'}>
+      <div className="studio-services-backdrop" aria-hidden="true">
+        <Motion.div className="studio-services-bg-grid" style={reduced ? {} : { y: bgGridY }} />
+        <Motion.div className="studio-services-bg-orb is-primary" style={reduced ? {} : { y: bgOrb1Y, x: bgOrb1X }} />
+        <Motion.div className="studio-services-bg-orb is-secondary" style={reduced ? {} : { y: bgOrb2Y }} />
+        <Motion.div className="studio-services-bg-rings" style={reduced ? {} : { rotate: bgRingRotate, y: bgRingY }} />
+      </div>
+
+      <div className="studio-shell studio-services-stage-inner">
+        <Motion.div className="studio-services-left" style={pinned ? { y: leftY } : {}}>
+          <div className="studio-services-left-head">
+            <p className="studio-kicker">Our capabilities</p>
+            <SectionTitle first="From concept" second="to " italic="creation." />
+          </div>
+
+          <div className="studio-service-feature">
+            <div className="studio-service-feature-top">
+              <Motion.span className="studio-service-symbol" style={pinned ? { rotate: symbolRotate } : {}} aria-hidden="true">
+                <FiArrowUpRight />
+              </Motion.span>
+              {skills.length > 0 && (
+                <span className="studio-service-counter" aria-hidden="true">
+                  0{scrollIdx + 1} <em>/ 0{skills.length}</em>
+                </span>
+              )}
+            </div>
+            <div className="studio-service-feature-foot">
+              <strong>Build with<br />purpose.</strong>
+              <div className="studio-service-progress" aria-hidden="true">
+                <Motion.span style={pinned ? { scaleX: progressScale } : { scaleX: 1 }} />
+              </div>
+              <a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a>
+            </div>
+          </div>
+        </Motion.div>
+
+        <div ref={rightViewportRef} className="studio-services-right-viewport">
+          <Motion.div ref={rightTrackRef} className="studio-services-right-track" style={pinned ? { y: rightY } : {}}>
+            <p className="studio-services-lead">
+              We bring together design, development and technology to build useful digital systems.
+            </p>
+            <div className="studio-service-list">
+              {skills.map((skill, i) => {
+                const isOpen = !collapsed[skill.id];
+                const isHighlighted = pinned && scrollIdx === i;
+                return (
+                  <div
+                    key={skill.id}
+                    className={
+                      'studio-service-card' +
+                      (isOpen ? ' is-open' : '') +
+                      (isHighlighted ? ' is-highlighted' : '')
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="studio-service-card-btn"
+                      aria-expanded={isOpen}
+                      aria-controls={'service-' + skill.id}
+                      onClick={() => setCollapsed((prev) => ({ ...prev, [skill.id]: !prev[skill.id] }))}
+                    >
+                      <div className="studio-service-card-meta">
+                        <span className="studio-service-badge">0{i + 1}</span>
+                        {skill.category && <span className="studio-service-cat">{skill.category}</span>}
+                      </div>
+                      <div className="studio-service-card-main">
+                        <h3>{skill.title}</h3>
+                        <span className="studio-service-icon">{isOpen ? <FiMinus /> : <FiPlus />}</span>
+                      </div>
+                    </button>
+                    <Motion.div
+                      id={'service-' + skill.id}
+                      initial={false}
+                      animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+                      transition={{ duration: reduced ? 0 : .32, ease }}
+                      className="studio-service-detail"
+                      aria-hidden={!isOpen}
+                    >
+                      <p>{skill.desc}</p>
+                    </Motion.div>
+                  </div>
+                );
+              })}
+            </div>
+            {technologies.length > 0 && (
+              <div className="studio-tech studio-services-tech-box">
+                <p className="studio-kicker">Technology stack</p>
+                <div className="studio-services-tech-pills">
+                  {technologies.map((tech) => <span key={tech}>{tech}</span>)}
+                </div>
+              </div>
+            )}
+          </Motion.div>
         </div>
       </div>
-      {technologies.length > 0 && <Reveal className="studio-tech" distance={20}><p className="studio-kicker">Technology stack</p><p>{technologies.join('  /  ')}</p></Reveal>}
     </div>
   </section>;
 }
