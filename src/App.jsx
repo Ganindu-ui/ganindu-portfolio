@@ -25,12 +25,12 @@ function Arrow({ down = false }) {
 
 const ease = [0.22, 1, 0.36, 1];
 // Reveal content once as it enters view, without intercepting the user's scroll.
-function Reveal({ children, className = '', delay = 0, distance = 36, as = 'div', ...props }) {
+function Reveal({ children, className = '', delay = 0, distance = 36, as = 'div', wipe = false, ...props }) {
   const reduceMotion = useReducedMotion();
   const Element = as === 'p' ? Motion.p : as === 'form' ? Motion.form : Motion.div;
   return <Element {...props} className={className + ' studio-scroll-reveal'}
-    initial={reduceMotion ? false : { opacity: 0, y: distance }}
-    whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.08 }}
+    initial={reduceMotion ? false : { opacity: 0, y: distance, ...(wipe ? { clipPath: 'inset(0 0 50% 0)' } : {}) }}
+    whileInView={{ opacity: 1, y: 0, ...(wipe && !reduceMotion ? { clipPath: 'inset(0 0 0% 0)' } : {}) }} viewport={{ once: true, amount: 0.08 }}
     transition={{ duration: reduceMotion ? 0 : .8, delay: reduceMotion ? 0 : delay, ease }}>
     {children}
   </Element>;
@@ -42,6 +42,38 @@ function useScrollDrift(ref, range) {
   const progress = useSpring(scrollYProgress, { stiffness: 130, damping: 27, mass: .35 });
   const drift = useTransform(progress, [0, .5, 1], range);
   return reduced ? undefined : drift;
+}
+
+// Masked headline lines enter one at a time while keeping the heading's layout fixed.
+function SectionTitle({ first, second, italic }) {
+  const reduced = useReducedMotion();
+  const variants = {
+    hidden: { y: '108%' },
+    visible: { y: 0 },
+  };
+  return <Motion.h2 className="studio-scroll-title" initial={reduced ? false : 'hidden'} whileInView="visible"
+    viewport={{ once: true, amount: .35 }} transition={{ staggerChildren: reduced ? 0 : .12 }}>
+    <span className="studio-title-mask"><Motion.span variants={variants} transition={{ duration: reduced ? 0 : .85, ease }}>{first}</Motion.span></span>
+    <span className="studio-title-mask"><Motion.span variants={variants} transition={{ duration: reduced ? 0 : .85, ease }}>{second}{italic && <i>{italic}</i>}</Motion.span></span>
+  </Motion.h2>;
+}
+
+function ScrollRule({ className = '' }) {
+  const reduced = useReducedMotion();
+  return <Motion.span aria-hidden="true" className={'studio-scroll-rule ' + className}
+    initial={reduced ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }}
+    viewport={{ once: true, amount: .1 }} transition={{ duration: reduced ? 0 : .9, ease }} />;
+}
+
+function ContactBackdrop({ section }) {
+  const reduced = useReducedMotion();
+  const visible = useInView(section);
+  const drift = useScrollDrift(section, ['-64px', '0px', '64px']);
+  return <Motion.div className="studio-contact-backdrop" aria-hidden="true" data-active={visible && !reduced}
+    style={reduced ? {} : { y: drift }}>
+    <div className="studio-contact-glow" />
+    <div className="studio-contact-orbits" />
+  </Motion.div>;
 }
 
 function Hero() {
@@ -198,11 +230,11 @@ function Services({ skills, technologies }) {
   const symbolRotation = useScrollDrift(feature, ["-9deg", "0deg", "9deg"]);
   return <section id="skills" className="studio-services">
     <div className="studio-shell studio-section">
-      <div className="studio-services-heading"><Reveal><p className="studio-kicker">Our capabilities</p><h2>From concept<br />to <i>creation.</i></h2></Reveal><Reveal as="p" delay={.12} distance={20}>We bring together design, development and technology to build useful digital systems.</Reveal></div>
+      <div className="studio-services-heading"><div><Reveal as="p" className="studio-kicker" distance={14}>Our capabilities</Reveal><SectionTitle first="From concept" second="to " italic="creation." /></div><Reveal as="p" delay={.12} distance={20}>We bring together design, development and technology to build useful digital systems.</Reveal></div>
       <div className="studio-service-layout">
-        <Reveal className="studio-service-feature" distance={32}><Motion.span ref={feature} className="studio-service-symbol" style={{ "--symbol-rotation": symbolRotation }} aria-hidden="true"><FiArrowUpRight /></Motion.span><div><strong>Build with<br />purpose.</strong><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div></Reveal>
+        <Reveal className="studio-service-feature" distance={48} wipe><Motion.span ref={feature} className="studio-service-symbol" style={{ "--symbol-rotation": symbolRotation }} aria-hidden="true"><FiArrowUpRight /></Motion.span><div><strong>Build with<br />purpose.</strong><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div></Reveal>
         <div className="studio-service-list">
-          {skills.map((skill,i) => <Reveal key={skill.id} delay={(i % 4) * .055} distance={22}><div className={'studio-service-row ' + (active === skill.id ? 'active' : '')}>
+          {skills.map((skill,i) => <Reveal key={skill.id} delay={Math.min(i, 5) * .075} distance={32}><div className={'studio-service-row ' + (active === skill.id ? 'active' : '')}><ScrollRule />
             <button type="button" className="studio-service-button" aria-expanded={active === skill.id} aria-controls={'service-' + skill.id} onClick={() => setActive(active === skill.id ? null : skill.id)}><h3>{skill.title}</h3><span className="studio-service-icon">{active === skill.id ? <FiMinus /> : <FiPlus />}</span></button>
             <Motion.div id={'service-' + skill.id} initial={false} animate={{ height: active === skill.id ? 'auto' : 0, opacity: active === skill.id ? 1 : 0 }} transition={{ duration: reduced ? 0 : .35, ease }} className="studio-service-detail" aria-hidden={active !== skill.id}><p>{skill.desc}</p></Motion.div>
           </div></Reveal>)}
@@ -215,12 +247,13 @@ function Services({ skills, technologies }) {
 
 function About() {
   return <section id="about" className="studio-shell studio-section studio-company">
-    <div className="studio-company-intro"><Reveal><p className="studio-kicker">About the studio</p><h2>Good ideas.<br /><i>Built properly.</i></h2></Reveal><Reveal className="studio-company-description" delay={.12} distance={24}><p>Ganindu Studio is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
-    <div className="studio-company-process">{[['Discover','Understand the business, users and real problem.'],['Design','Shape the experience, architecture and visual direction.'],['Build','Develop, test and refine a solution that works.']].map(([title,desc],i)=><Reveal key={title} delay={i*.1} className="studio-process-card"><span className="studio-kicker">0{i+1} / Our approach</span><h3>{title}<Arrow /></h3><p>{desc}</p></Reveal>)}</div>
+    <div className="studio-company-intro"><div><Reveal as="p" className="studio-kicker" distance={14}>About the studio</Reveal><SectionTitle first="Good ideas." italic="Built properly." /></div><Reveal className="studio-company-description" delay={.12} distance={24}><p>Ganindu Studio is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
+    <div className="studio-company-process"><ScrollRule className="studio-process-rule" />{[['Discover','Understand the business, users and real problem.'],['Design','Shape the experience, architecture and visual direction.'],['Build','Develop, test and refine a solution that works.']].map(([title,desc],i)=><Reveal key={title} delay={i*.15} distance={44} className="studio-process-card"><span className="studio-kicker">0{i+1} / Our approach</span><h3>{title}<Arrow /></h3><p>{desc}</p></Reveal>)}</div>
   </section>;
 }
 
 function Contact({ data }) {
+  const section = useRef(null);
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState(null);
@@ -245,9 +278,10 @@ function Contact({ data }) {
     } finally { submitting.current = false; setSending(false); }
   }
   function change(e) { setForm(prev => ({ ...prev, [e.target.name]: e.target.value })); }
-  return <section id="contact" className="studio-contact">
+  return <section id="contact" className="studio-contact" ref={section}>
+    <ContactBackdrop section={section} />
     <div className="studio-shell studio-section studio-contact-layout">
-      <Reveal><p className="studio-kicker">Start a conversation</p><h2>Let’s make<br /><i>it happen.</i></h2><p>Tell us what you're working on, what needs to change, or what you'd like to build from scratch.</p></Reveal>
+      <div><Reveal as="p" className="studio-kicker" distance={14}>Start a conversation</Reveal><SectionTitle first="Let’s make" italic="it happen." /><p>Tell us what you're working on, what needs to change, or what you'd like to build from scratch.</p></div>
       <Reveal as="form" className="studio-form" onSubmit={submit} delay={.12} distance={32}>
         <div className="studio-form-row"><label>Your name<input required autoComplete="name" name="name" value={form.name} onChange={change} placeholder="Jane Smith" /></label><label>Email address<input required type="email" autoComplete="email" name="email" value={form.email} onChange={change} placeholder="jane@company.com" /></label></div>
         <label>What are you looking for?<input name="subject" value={form.subject} onChange={change} placeholder="Website, product or software project" /></label>
