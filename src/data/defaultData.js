@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v6",
+  dataVersion: "2026-12-28_v7",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -135,9 +135,9 @@ export const DEFAULT_PORTFOLIO_DATA = {
     },
     {
       id: "proj_12",
-      title: "Sapphire Story - Team Build",
+      title: "Sapphire Story",
       date: "Oct 2026",
-      images: [],
+      images: ["/images/sapphire-story.jpg"],
       desc: "A group build of The Sapphire Story platform for a Sri Lankan gemstone business — the luxury Next.js storefront and a staff-only React/Redux admin panel for inventory, sales and operations, backed by a Laravel 12 REST API with MySQL. Contributed key UI parts of the storefront and built out admin panel screens, working as part of the eSupport team, shipped through the org repo's GitHub Actions CI/CD deploy pipeline to cPanel.",
       tags: ["Next.js", "Laravel", "React", "Redux Toolkit", "Tailwind", "GitHub Actions"],
       link: "#",

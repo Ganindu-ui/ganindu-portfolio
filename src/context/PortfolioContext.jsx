@@ -16,8 +16,12 @@ const mergeSavedProjects = (savedProjects) => {
     .filter((p) => !RETIRED_DEFAULT_PROJECT_IDS.has(p.id))
     .map((p) => {
       const def = defaultById.get(p.id);
-      if (def && (!p.images || p.images.length === 0) && def.images?.length > 0) {
-        return { ...p, images: def.images };
+      if (def) {
+        const nextImages = (!p.images || p.images.length === 0) && def.images?.length > 0 ? def.images : p.images;
+        const nextTitle = p.id === 'proj_12' && p.title === 'Sapphire Story - Team Build' ? def.title : p.title;
+        if (nextImages !== p.images || nextTitle !== p.title) {
+          return { ...p, images: nextImages, title: nextTitle };
+        }
       }
       return p;
     });
