@@ -11,7 +11,16 @@ const RETIRED_DEFAULT_PROJECT_IDS = new Set(['proj_1', 'proj_3', 'proj_4', 'proj
 // added to defaultData.js after their last save (e.g. new portfolio entries),
 // unless the visitor explicitly deleted that default project.
 const mergeSavedProjects = (savedProjects) => {
-  const activeSavedProjects = savedProjects.filter((p) => !RETIRED_DEFAULT_PROJECT_IDS.has(p.id));
+  const defaultById = new Map(DEFAULT_PORTFOLIO_DATA.projects.map((d) => [d.id, d]));
+  const activeSavedProjects = savedProjects
+    .filter((p) => !RETIRED_DEFAULT_PROJECT_IDS.has(p.id))
+    .map((p) => {
+      const def = defaultById.get(p.id);
+      if (def && (!p.images || p.images.length === 0) && def.images?.length > 0) {
+        return { ...p, images: def.images };
+      }
+      return p;
+    });
   let deletedDefaultIds = [];
   try {
     deletedDefaultIds = JSON.parse(localStorage.getItem(DELETED_DEFAULTS_KEY) || '[]');

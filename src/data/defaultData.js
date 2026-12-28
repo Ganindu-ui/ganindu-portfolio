@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v4",
+  dataVersion: "2026-12-28_v5",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -111,7 +111,7 @@ export const DEFAULT_PORTFOLIO_DATA = {
       id: "proj_9",
       title: "NexaBot",
       date: "Oct 2026",
-      images: [],
+      images: ["/images/nexabot.jpg"],
       desc: "A multi-tenant AI chatbot SaaS with an integrated RAG system. Businesses create bots and attach knowledge bases fed by manual FAQ entries and uploaded documents; an ingestion pipeline (extract → clean → chunk → embed → store) indexes them into PostgreSQL pgvector, and tenant-safe retrieval with a confidence gate and conversation memory grounds every answer. A NestJS/Fastify API on PostgreSQL 16 + Redis with strict tenant isolation (signed tenant scope + RLS), a provider abstraction letting Gemini or Anthropic power chat without the AI key ever leaving the server, and origin-bound public chat auth for embeddable widgets. Core chat + RAG runtime is live; admin panel, billing and the embeddable widget bundle are next.",
       tags: ["TypeScript", "Node.js", "NestJS", "PostgreSQL", "pgvector", "Redis", "RAG", "Gemini", "Anthropic"],
       link: "#",
