@@ -8,7 +8,7 @@ An independent digital studio portfolio built with React, Vite, Framer Motion, R
 npm ci
 npm run dev
 npm run build
-node --test tests/studio.test.mjs
+node --test tests/*.test.mjs
 ```
 
 The public site reads from the existing PortfolioContext, so project ordering, featured/status filters, galleries, skills, profile details, certificates, social links and EmailJS configuration continue to use the owner's existing data and local admin tools. Project details are accessible via a native modal dialog. Projects without supplied media use a typographic treatment, not unrelated mockups.
@@ -19,11 +19,11 @@ The public site reads from the existing PortfolioContext, so project ordering, f
 - [Locomotive](https://news.abstractfonts.com/fontsinuse/locomotive-portfolio-website-visual-identity) — combining editorial and utilitarian typography to create identity.
 - [Premium agency design comparison](https://locomotive.ca/en/blog/top-web-design-agencies-premium-creative) — clarity about service scope and how work is presented.
 
-The original visual system uses warm paper, forest green, restrained serif contrast, thin rules, asymmetrical work columns and the actual project images. No reference site's identity or layouts have been copied. No fabricated clients, metrics, testimonials or team members have been introduced.
+The updated visual system uses a cinematic charcoal and acid-lime identity, custom metallic sculpture artwork (an original generated decorative image, not a client project), bold editorial typography, real project screenshots in presentation frames, and a high-contrast layout. Framer Motion drives the entrance choreography, scroll parallax, project reveal/filter transitions, gallery transitions and services accordion; the technology strip pauses on hover and the reduced-motion preference is respected. No reference site's identity or layouts have been copied. No fabricated clients, metrics, testimonials or team members have been introduced.
 
 ## Verification
 
-The new public code has focused Node tests covering project filters, ordering, missing images and external links. Run targeted lint with `npx eslint src/App.jsx src/utils/studio.js src/components/admin/AdminAuthModal.jsx`. The production build retains the original dependencies. The existing project-wide lint errors in other admin/context/Vite files are outside this redesign.
+The public code has focused Node tests covering project filters, ordering, missing images and external links. Additional regression tests cover identical-write suppression and preservation of manual source HMR. The development autosave now initializes a baseline from the loaded data, writes only actual admin edits, skips identical data, and suppresses only the known internal write HMR event. Manual file edits still hot-reload normally. Run targeted lint with `npx eslint src/App.jsx src/utils/studio.js src/components/admin/AdminAuthModal.jsx`. The production build retains the original dependencies. The existing project-wide lint errors in other admin/context/Vite files are outside this redesign.
 
 ## Important deployment notes
 
