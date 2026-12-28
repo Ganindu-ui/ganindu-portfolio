@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { AnimatePresence, MotionConfig, motion as Motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX, FiPlus, FiMinus, FiGlobe } from 'react-icons/fi';
+import { AnimatePresence, MotionConfig, motion as Motion, useReducedMotion, useScroll, useSpring, useTransform, useMotionValueEvent } from 'framer-motion';
+import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX, FiPlus, FiMinus, FiGlobe, FiArrowLeft } from 'react-icons/fi';
 import { usePortfolio } from './context/PortfolioContext';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminAuthModal } from './components/admin/AdminAuthModal';
 import { filterProjects, projectImages, safeLink } from './utils/studio.js';
+import HeroSculpture from './components/HeroSculpture';
 import './App.css';
+import './StudioMotion.css';
 
 const NAV = [
   ['projects', 'Work'], ['skills', 'Services'], ['about', 'Studio'],
@@ -42,7 +44,7 @@ function Hero() {
   const move = { initial: reduced ? false : { y: '110%' }, animate: { y: 0 }, transition: { duration: reduced ? 0 : 1.05, ease } };
   return <section id="home" className="studio-hero-v2" ref={section}>
     <Motion.div aria-hidden="true" className="studio-hero-visual" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 1.2 }}
-      style={reduced ? {} : { y, scale }}><div className="studio-hero-art-fallback" /><img src="/images/studio-hero.webp" alt="" fetchPriority="high" /></Motion.div>
+      style={reduced ? {} : { y, scale }}><HeroSculpture reduced={reduced} /></Motion.div>
     <div className="studio-hero-shade" />
     <div className="studio-shell studio-hero-content">
       <Motion.div className="studio-hero-top" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .6 }}>
@@ -103,6 +105,10 @@ function ProjectVisual({ project, eager = false }) {
   </div>;
 }
 
+function publicDescription(project) {
+  return (project.desc || '').replace('I contributed to the frontend development, implementing', 'Frontend contributions included').replace('I owned the user management system end to end:', 'The contribution covered end-to-end user management:');
+}
+
 function ProjectDialog({ project, onClose }) {
   const dialog = useRef(null);
   const [index, setIndex] = useState(0);
@@ -132,7 +138,7 @@ function ProjectDialog({ project, onClose }) {
           <button type="button" onClick={() => setIndex((index + 1) % images.length)} aria-label="Next screenshot">→</button>
         </div>}
       </div>}
-      <p className="studio-dialog-description">{project.desc}</p>
+      <p className="studio-dialog-description">{publicDescription(project)}</p>
       <div className="studio-tag-list">{(project.tags || []).map(tag => <span key={tag}>{tag}</span>)}</div>
       <div className="studio-dialog-links">
         {safeLink(project.link) && <a className="studio-button" href={project.link} target="_blank" rel="noreferrer">Visit website <Arrow /></a>}
@@ -146,36 +152,109 @@ function Work({ projects }) {
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [active, setActive] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const selector = useRef(null);
+  const reduced = useReducedMotion();
   const filtered = filterProjects(projects, filter);
-  const visible = expanded || filter !== 'all' ? filtered : filtered.slice(0, 4);
+  const current = Math.min(active, Math.max(0, filtered.length - 1));
+  const project = filtered[current];
+  useEffect(() => {
+    const rail = selector.current;
+    const button = rail?.children[current];
+    if (!rail || !button) return;
+    const r = rail.getBoundingClientRect(), b = button.getBoundingClientRect();
+    if (b.left < r.left || b.right > r.right) rail.scrollTo({left:rail.scrollLeft+b.left-r.left,behavior:reduced?'instant':'smooth'});
+  }, [current, filter, reduced]);
+  const choose = (index, step) => { setDirection(step ?? (index >= current ? 1 : -1)); setActive(index); };
+  const next = step => choose((current + step + filtered.length) % filtered.length, step);
   return <section id="projects" className="studio-shell studio-section studio-work">
     <div className="studio-section-heading">
       <Reveal><p className="studio-kicker">Selected projects</p><h2>Work that<br />makes sense<span>.</span></h2></Reveal>
       <p>A collection of products, websites and systems built independently and in collaboration.</p>
     </div>
     <div className="studio-filters" role="group" aria-label="Filter projects">
-      {FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setExpanded(false); }}>{label} <sup>{filterProjects(projects, value).length}</sup></button>)}
+      {FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setActive(0); setExpanded(false); }}>{label} <sup>{filterProjects(projects, value).length}</sup></button>)}
     </div>
-    <Motion.div key={filter} className="studio-project-grid" initial={{ opacity: .65 }} animate={{ opacity: 1 }} transition={{ duration: .25 }}>
-      {visible.map((project, i) => <div key={project.id} className={'studio-work-item item-' + (i % 4)}><Reveal delay={(i % 2) * .1}>
-        <button type="button" className="studio-project-card" onClick={() => setSelected(project)}>
-          <div className="studio-project-media"><ProjectVisual project={project} eager={i < 2} /><span className="studio-project-hover">View project <Arrow /></span></div>
-          <div className="studio-project-caption"><div><h3>{project.title}</h3><p>{PROJECT_TYPES[project.id] || (project.tags || []).slice(0, 2).join(' / ') || 'Digital project'} <span>·</span> {project.status === 'ongoing' ? 'In progress' : 'Completed'}</p></div><span className="studio-card-arrow"><Arrow /></span></div>
-        </button>
-      </Reveal></div>)}
-    </Motion.div>
-    {!visible.length && <p className="studio-empty" role="status">No projects in this category.</p>}
-    {filter === 'all' && filtered.length > 4 && <button type="button" className="studio-outline-button studio-all-work" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'Explore all ' + filtered.length + ' projects'} <Arrow down={!expanded} /></button>}
+    {project ? <div className="studio-work-showcase" aria-label="Project showcase">
+      <div className="studio-case-toolbar"><span className="studio-kicker">Project {String(current + 1).padStart(2,'0')} / {String(filtered.length).padStart(2,'0')}</span><div className="studio-case-controls"><button aria-label="Previous project" type="button" disabled={filtered.length < 2} onClick={() => next(-1)}><FiArrowLeft /></button><button aria-label="Next project" type="button" disabled={filtered.length < 2} onClick={() => next(1)}><FiArrowRight /></button></div></div>
+      <div className="studio-case-stage" aria-live="polite">
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <Motion.article key={project.id} custom={direction} variants={{ enter: d => ({ opacity: 0, x: d * 45 }), center: {opacity:1,x:0}, exit: d => ({opacity:0,x:d*-45}) }} initial={reduced ? false : "enter"} animate="center" exit={reduced ? undefined : "exit"} transition={{duration:reduced?0:.35,ease}} className={'studio-case case-color-' + (current % 4)}>
+            <div className="studio-case-copy"><p className="studio-kicker">{PROJECT_TYPES[project.id] || 'Digital project'}</p><h3>{project.title}</h3><p className="studio-case-desc">{publicDescription(project)}</p><div className="studio-tag-list">{(project.tags || []).slice(0,4).map(tag => <span key={tag}>{tag}</span>)}</div><button className="studio-button" type="button" onClick={() => setSelected(project)}>View case study <Arrow /></button></div>
+            <button className="studio-case-visual" type="button" aria-label={'View ' + project.title} onClick={() => setSelected(project)}><ProjectVisual project={project} eager /><span className="studio-case-float"><Arrow /></span></button>
+          </Motion.article>
+        </AnimatePresence>
+      </div>
+      <div className="studio-case-selector" ref={selector} aria-label="Select a project">
+        {filtered.map((item,i) => <button key={item.id} type="button" aria-current={current===i?'true':undefined} onClick={() => choose(i)}><span>{String(i+1).padStart(2,'0')}</span>{item.title}<Arrow /></button>)}
+      </div>
+    </div> : <p className="studio-empty" role="status">No projects in this category.</p>}
+    {filtered.length > 0 && <button type="button" className="studio-outline-button studio-all-work" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Close project index' : 'Explore all ' + filtered.length + ' projects'} <Arrow down={!expanded} /></button>}
+    {expanded && <Motion.div className="studio-project-grid studio-index-grid" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}}>{filtered.map((item,i) => <div key={item.id} className={'studio-work-item item-' + (i%4)}><button type="button" className="studio-project-card" onClick={() => setSelected(item)}><div className="studio-project-media"><ProjectVisual project={item} /><span className="studio-project-hover">View project <Arrow /></span></div><div className="studio-project-caption"><div><h3>{item.title}</h3><p>{PROJECT_TYPES[item.id] || 'Digital project'} · {item.status === 'ongoing' ? 'In progress' : 'Completed'}</p></div><span className="studio-card-arrow"><Arrow /></span></div></button></div>)}</Motion.div>}
     {selected && <ProjectDialog key={selected.id} project={selected} onClose={() => setSelected(null)} />}
   </section>;
+}
+
+const serviceVisuals = [
+  ['/images/liwexa_1.png','/images/ceyblu_web.png'],
+  ['/images/SmartStock.png','/images/booking_system_2.png'],
+  ['/images/booking_system_1.png','/images/SmartStock2.png'],
+  ['/images/traffic data analyser.png','/images/SmartStock.png'],
+  ['/images/SmartStock2.png','/images/liwexa_2.png'],
+  ['/images/ceyblu_gems.png','/images/booking_system_1.png'],
+];
+
+function CapabilityShowcase({ skills }) {
+  const track = useRef(null);
+  const reduced = useReducedMotion();
+  const [active,setActive] = useState(0);
+  const activeIndex = Math.min(active,Math.max(0,skills.length-1));
+  const skill = skills[activeIndex];
+  const {scrollYProgress} = useScroll({target:track,offset:['start start','end end']});
+  useMotionValueEvent(scrollYProgress,'change',v => {
+    if (!reduced && skills.length) setActive(Math.min(skills.length-1,Math.floor(v*skills.length)));
+  });
+  function choose(i) {
+    setActive(i);
+    if (!reduced && track.current) {
+      const node=track.current;
+      const range=Math.max(0,node.offsetHeight-window.innerHeight);
+      window.scrollTo({top:window.scrollY+node.getBoundingClientRect().top+range*(i+.3)/skills.length,behavior:'smooth'});
+    }
+  }
+  if (!skill) return null;
+  const images=serviceVisuals[activeIndex%serviceVisuals.length];
+  return <div className={'studio-cap-track'+(reduced?' is-reduced':'')} ref={track} style={{'--service-count':skills.length}}>
+    <div className="studio-cap-sticky">
+      <div className="studio-shell studio-cap-inner">
+        <div className="studio-cap-top"><p className="studio-kicker">Our capabilities</p><span>{String(activeIndex+1).padStart(2,'0')} / {String(skills.length).padStart(2,'0')}</span></div>
+        <div className="studio-cap-layout">
+          <div className="studio-cap-nav" role="group" aria-label="Explore capabilities">
+            {skills.map((item,i)=><button type="button" key={item.id} aria-current={i===activeIndex?'true':undefined} onClick={()=>choose(i)}><span>{String(i+1).padStart(2,'0')}</span>{item.title}<FiArrowUpRight /></button>)}
+          </div>
+          <div className="studio-cap-stage">
+            <div className="studio-cap-artstack"><AnimatePresence initial={false}><Motion.div key={skill.id} className={'studio-cap-art service-color-'+(activeIndex%6)} initial={reduced?false:{opacity:0,y:30}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-30}} transition={{duration:reduced?0:.4,ease}}>
+              <span className="studio-cap-art-label">{skill.category || 'Digital solutions'}</span>
+              <div className="studio-cap-image back"><img src={images[0]} alt="" loading="lazy" /></div>
+              <Motion.div className="studio-cap-image front" initial={reduced?false:{x:50,y:38,rotate:5}} animate={{x:0,y:0,rotate:-3}} transition={{duration:reduced?0:.65,ease}}><img src={images[1]} alt="" loading="lazy" /></Motion.div>
+            </Motion.div></AnimatePresence></div>
+            <div className="studio-cap-caption" aria-live="polite"><h3>{skill.title}</h3><p>{skill.desc}</p></div>
+          </div>
+        </div>
+        <div className="studio-cap-bottom"><span>{reduced?'Choose a capability':'Scroll to explore our capabilities'}</span><div className="studio-cap-steps">{skills.map((item,i)=><button aria-label={'Show '+item.title} key={item.id} aria-current={i===activeIndex?'true':undefined} onClick={()=>choose(i)} type="button" />)}</div><a href="#service-details">All services <FiArrowDown /></a></div>
+      </div>
+    </div>
+  </div>;
 }
 
 function Services({ skills, technologies }) {
   const [active, setActive] = useState(null);
   const reduced = useReducedMotion();
   return <section id="skills" className="studio-services">
-    <div className="studio-shell studio-section">
-      <div className="studio-services-heading"><Reveal><p className="studio-kicker">Our capabilities</p><h2>From concept<br />to <i>creation.</i></h2></Reveal><p>We bring together design, development and technology to build useful digital systems.</p></div>
+    <CapabilityShowcase skills={skills} />
+    <div id="service-details" className="studio-shell studio-section">
+      <div className="studio-services-heading"><Reveal><p className="studio-kicker">What we do</p><h2>From concept<br />to <i>creation.</i></h2></Reveal><p>We bring together design, development and technology to build useful digital systems.</p></div>
       <div className="studio-service-layout">
         <div className="studio-service-feature"><span className="studio-service-symbol" aria-hidden="true"><FiArrowUpRight /></span><div><strong>Build with<br />purpose.</strong><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div></div>
         <div className="studio-service-list">
@@ -190,16 +269,10 @@ function Services({ skills, technologies }) {
   </section>;
 }
 
-function About({ data }) {
-  const about = data.about || {};
-  const hero = data.hero || {};
-  const certificates = data.certificates || [];
-  return <section id="about" className="studio-shell studio-section studio-about">
-    <Reveal className="studio-about-picture"><img src={about.image || hero.avatar} alt={hero.name || 'Ganindu Pabasara'} loading="lazy" /><div><strong>{hero.name || 'Ganindu Pabasara'}</strong><span>Developer & independent studio lead</span></div></Reveal>
-    <Reveal className="studio-about-copy"><p className="studio-kicker">Behind the studio</p><h2>Human ideas.<br /><i>Real impact.</i></h2><p>{about.desc_1}</p><p>{about.desc_2}</p>
-      {hero.resumeUrl && <a href={hero.resumeUrl} download={hero.resumeFileName || true} className="studio-text-link">Download developer résumé <Arrow down /></a>}
-      {certificates.length > 0 && <details id="certificates" className="studio-credentials"><summary>Professional credentials <span>+</span></summary><ul>{certificates.map(cert => <li key={cert.id}>{cert.badge && <img src={cert.badge} alt="" loading="lazy" />}<div><strong>{cert.title}</strong><p>{cert.issuer} · {cert.date}</p></div>{safeLink(cert.credentialUrl) && <a href={cert.credentialUrl} target="_blank" rel="noreferrer" aria-label={'Verify ' + cert.title}><Arrow /></a>}</li>)}</ul></details>}
-    </Reveal>
+function About() {
+  return <section id="about" className="studio-shell studio-section studio-company">
+    <div className="studio-company-intro"><Reveal><p className="studio-kicker">About the studio</p><h2>Good ideas.<br /><i>Built properly.</i></h2></Reveal><Reveal className="studio-company-description"><p>Ganindu Studio is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
+    <div className="studio-company-process">{[['Discover','Understand the business, users and real problem.'],['Design','Shape the experience, architecture and visual direction.'],['Build','Develop, test and refine a solution that works.']].map(([title,desc],i)=><Reveal key={title} delay={i*.1} className="studio-process-card"><span className="studio-kicker">0{i+1} / Our approach</span><h3>{title}<Arrow /></h3><p>{desc}</p></Reveal>)}</div>
   </section>;
 }
 
@@ -216,7 +289,7 @@ function Contact({ data }) {
       setStatus({ error: true, text: 'Please complete your name, email and message.' }); return;
     }
     if (!config?.serviceId || !config?.templateId || !config?.publicKey) {
-      setStatus({ error: true, text: 'The contact form is currently unavailable. Please use a social link below.' }); return;
+      setStatus({ error: true, text: 'The contact form is currently unavailable. Please try again later.' }); return;
     }
     submitting.current = true; setSending(true); setStatus(null);
     try {
@@ -224,7 +297,7 @@ function Contact({ data }) {
       setStatus({ error: false, text: 'Thanks for reaching out. Your message has been sent.' });
       setForm({ name: '', email: '', subject: '', message: '' });
     } catch {
-      setStatus({ error: true, text: 'Your message could not be sent. Please try again or use a social link below.' });
+      setStatus({ error: true, text: 'Your message could not be sent. Please try again later.' });
     } finally { submitting.current = false; setSending(false); }
   }
   function change(e) { setForm(prev => ({ ...prev, [e.target.name]: e.target.value })); }
@@ -258,7 +331,6 @@ function App() {
   }, [openAdmin]);
   if (currentView === 'admin') return allowed ? <AdminDashboard /> : <div className="admin-viewport"><AdminAuthModal isOpen onClose={() => setCurrentView('portfolio')} onSuccess={() => {}} /></div>;
   const projects = data.projects || [];
-  const socials = (data.hero?.socials || []).filter(s => safeLink(s.url));
   return <MotionConfig reducedMotion="user">
     <div className="studio">
       <ScrollProgress />
@@ -269,10 +341,10 @@ function App() {
         <CapabilitiesStrip technologies={data.hero?.tech_stack || []} />
         <Work projects={projects} />
         <Services skills={data.skills || []} technologies={data.hero?.tech_stack || []} />
-        <About data={data} />
+        <About />
         <Contact data={data} />
       </main>
-      <footer className="studio-footer"><div className="studio-shell"><div className="studio-footer-top"><a href="#home" className="studio-brand" aria-label="Ganindu Studio home"><span className="studio-brand-mark" aria-hidden="true"><FiArrowUpRight /></span>ganindu<span className="studio-brand-dot">.</span><small>studio</small></a><div className="studio-socials">{socials.map(s => <a key={s.id} href={s.url} target="_blank" rel="noreferrer">{s.label} <Arrow /></a>)}</div><a href="#home" className="studio-text-link">Back to top ↑</a></div><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} {data.hero?.name || 'Ganindu Studio'}</span><span>Design & development · Sri Lanka</span></div></div></footer>
+      <footer className="studio-footer"><div className="studio-shell"><div className="studio-footer-top"><a href="#home" className="studio-brand" aria-label="Ganindu Studio home"><span className="studio-brand-mark" aria-hidden="true"><FiArrowUpRight /></span>ganindu<span className="studio-brand-dot">.</span><small>studio</small></a><div className="studio-socials"><a href="#projects">Work <Arrow /></a><a href="#skills">Services <Arrow /></a><a href="#contact">Contact <Arrow /></a></div><a href="#home" className="studio-text-link">Back to top ↑</a></div><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} Ganindu Studio</span><span>Design & development · Sri Lanka</span></div></div></footer>
     </div>
     {authOpen && <AdminAuthModal isOpen onClose={() => setAuthOpen(false)} />}
   </MotionConfig>;
