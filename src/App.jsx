@@ -190,17 +190,48 @@ function StarfieldCanvas({ active, reduced, scrollBoostRef }) {
     let width = 0;
     let height = 0;
     let raf = 0;
-    const stars = Array.from({ length: 85 }, (_, i) => {
-      const depth = 0.25 + ((i * 37) % 100) / 100 * 0.95;
+    const rand = (seed) => {
+      const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    };
+
+    const stars = Array.from({ length: 115 }, (_, i) => {
+      const depth = 0.2 + rand(i + 1) * 1.1;
+      const angle = rand(i + 200) * Math.PI * 2;
+      const baseSpeed = (0.006 + rand(i + 400) * 0.018) * depth;
+      const tone = i % 7 === 0 ? 'lime' : i % 3 === 0 ? 'cool' : 'warm';
       return {
-        x: ((i * 73) % 1000) / 1000,
-        y: ((i * 191) % 1000) / 1000,
-        r: 0.7 + depth * 1.45,
+        x: rand(i + 600),
+        y: rand(i + 800),
+        vx: Math.cos(angle) * baseSpeed,
+        vy: Math.sin(angle) * baseSpeed,
+        r: 0.45 + Math.pow(depth, 1.35) * 1.25,
         depth,
-        phase: (i * 0.9) % (Math.PI * 2),
-        lime: i % 4 === 0,
+        phase: rand(i + 1000) * Math.PI * 2,
+        twinkleRate: 0.0012 + rand(i + 1200) * 0.0028,
+        wobble: (rand(i + 1400) - 0.5) * 0.004,
+        tone,
+        bright: rand(i + 1600) > 0.84,
       };
     });
+
+    const meteors = [];
+    let nextMeteorAt = performance.now() + 1400;
+
+    const spawnMeteor = (now) => {
+      const angle = (Math.random() * 0.65 + 0.15) * (Math.random() > 0.5 ? 1 : -1) + (Math.random() > 0.5 ? 0 : Math.PI);
+      const speed = 0.42 + Math.random() * 0.35;
+      meteors.push({
+        x: 0.15 + Math.random() * 0.7,
+        y: 0.1 + Math.random() * 0.65,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0,
+        maxLife: 0.75 + Math.random() * 0.45,
+        lime: Math.random() > 0.45,
+      });
+      nextMeteorAt = now + 2200 + Math.random() * 3200;
+    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -221,42 +252,91 @@ function StarfieldCanvas({ active, reduced, scrollBoostRef }) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const boost = scrollBoostRef.current || 0;
-      scrollBoostRef.current = boost * 0.9;
+      scrollBoostRef.current = boost * 0.91;
 
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
+        const speedMul = 1 + boost * 3.8;
         if (!reduced) {
-          const speed = (0.014 + boost * 0.08) * s.depth;
-          s.y -= speed * dt;
-          s.x += speed * 0.28 * dt;
+          const sway = Math.sin(now * 0.0005 + s.phase) * s.wobble;
+          s.x += (s.vx * speedMul - sway) * dt;
+          s.y += (s.vy * speedMul + sway) * dt;
+          if (s.x < -0.04) s.x = 1.04;
+          else if (s.x > 1.04) s.x = -0.04;
           if (s.y < -0.04) s.y = 1.04;
-          if (s.x > 1.04) s.x = -0.04;
+          else if (s.y > 1.04) s.y = -0.04;
         }
+
         const px = s.x * width;
         const py = s.y * height;
-        const twinkle = reduced ? 0.65 : 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(now * 0.0018 + s.phase));
+        const twinkle = reduced ? 0.65 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * s.twinkleRate + s.phase));
+        const rgb = s.tone === 'lime' ? '215, 250, 83' : s.tone === 'cool' ? '220, 232, 255' : '246, 245, 240';
 
-        // Subtle streak when scrolling or for fast foreground stars
-        if (!reduced && (s.depth > 0.8 || boost > 0.08)) {
-          const trail = (3 + boost * 16) * s.depth;
-          ctx.strokeStyle = s.lime
-            ? `rgba(215, 250, 83, ${0.22 * twinkle})`
-            : `rgba(246, 245, 240, ${0.14 * twinkle})`;
-          ctx.lineWidth = s.r * 0.85;
+        // Soft atmospheric halo around bright stars
+        if (s.bright) {
+          const haloRadius = s.r * 5.5;
+          const grad = ctx.createRadialGradient(px, py, 0, px, py, haloRadius);
+          grad.addColorStop(0, `rgba(${rgb}, ${0.28 * twinkle})`);
+          grad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, haloRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Motion tail aligned with each star's own trajectory
+        if (!reduced && (s.depth > 0.9 || boost > 0.08)) {
+          const mag = Math.hypot(s.vx, s.vy) || 0.01;
+          const trail = (4 + boost * 22) * s.depth;
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.16 + boost * 0.2) * twinkle})`;
+          ctx.lineWidth = Math.max(0.6, s.r * 0.75);
           ctx.beginPath();
           ctx.moveTo(px, py);
-          ctx.lineTo(px - trail * 0.28, py + trail);
+          ctx.lineTo(px - (s.vx / mag) * trail, py - (s.vy / mag) * trail);
           ctx.stroke();
         }
 
-        ctx.fillStyle = s.lime
-          ? `rgba(215, 250, 83, ${0.78 * twinkle})`
-          : `rgba(246, 245, 240, ${0.65 * twinkle})`;
+        ctx.fillStyle = `rgba(${rgb}, ${(0.45 + s.depth * 0.38) * twinkle})`;
         ctx.beginPath();
         ctx.arc(px, py, s.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Occasional realistic shooting stars across varied directions
+      if (!reduced) {
+        if (now >= nextMeteorAt && meteors.length < 2) spawnMeteor(now);
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.life += dt;
+          if (m.life >= m.maxLife) { meteors.splice(i, 1); continue; }
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          const progress = m.life / m.maxLife;
+          const alpha = Math.sin(progress * Math.PI);
+          const mx = m.x * width;
+          const my = m.y * height;
+          const mag = Math.hypot(m.vx, m.vy) || 1;
+          const len = 55 + alpha * 45;
+          const tx = mx - (m.vx / mag) * len;
+          const ty = my - (m.vy / mag) * len;
+          const rgb = m.lime ? '215, 250, 83' : '246, 245, 240';
+          const grad = ctx.createLinearGradient(mx, my, tx, ty);
+          grad.addColorStop(0, `rgba(${rgb}, ${0.85 * alpha})`);
+          grad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(${rgb}, ${0.95 * alpha})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       if (active && !reduced) raf = requestAnimationFrame(draw);
