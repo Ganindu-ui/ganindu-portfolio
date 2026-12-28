@@ -422,13 +422,21 @@ function Header({ onOpenAdmin }) {
   </header>;
 }
 
-function ProjectVisual({ project, eager = false }) {
+function ProjectVisual({ project, index = 0, eager = false }) {
   const images = projectImages(project);
   const visual = useRef(null);
   const drift = useScrollDrift(visual, ['14px', '0px', '-14px']);
+  const num = String(index + 1).padStart(2, '0');
   return <Motion.div ref={visual} style={{ '--project-drift': drift }} className={'studio-project-visual ' + (images.length ? 'has-image' : 'no-image')}>
-    {images.length ? <div className="studio-project-frame"><div className="studio-window-bar" aria-hidden="true"><i /><i /><i /></div><img src={images[0]} alt={project.title + ' interface'} loading={eager ? 'eager' : 'lazy'} decoding="async" /></div> :
+    {images.length ? <div className="studio-project-frame"><img src={images[0]} alt={project.title + ' interface'} loading={eager ? 'eager' : 'lazy'} decoding="async" /></div> :
       <div className="studio-text-art"><span>{PROJECT_TYPES[project.id] || 'Digital project'}</span><strong>{project.title}</strong><span>{(project.tags || []).slice(0, 3).join(' / ')}</span></div>}
+    <div className="studio-project-badges" aria-hidden="true">
+      <span className="studio-project-num">{num}</span>
+      <span className={'studio-project-status ' + (project.status === 'ongoing' ? 'is-live' : '')}>
+        {project.status === 'ongoing' && <i />}
+        {project.isPinned ? 'Featured' : project.status === 'ongoing' ? 'In progress' : 'Completed'}
+      </span>
+    </div>
   </Motion.div>;
 }
 
@@ -479,21 +487,45 @@ function Work({ projects }) {
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState(null);
+  const reduced = useReducedMotion();
   const filtered = filterProjects(projects, filter);
   const visible = expanded || filter !== 'all' ? filtered : filtered.slice(0, 4);
   return <section id="projects" className="studio-shell studio-section studio-work">
     <div className="studio-section-heading">
       <Reveal><p className="studio-kicker">Selected projects</p><h2>Work that<br />makes sense<span>.</span></h2></Reveal>
-      <Reveal as="p" delay={.12} distance={20}>A collection of products, websites and systems built independently and in collaboration.</Reveal>
+      <Reveal as="p" delay={.12} distance={20}>A curated collection of digital products, web platforms and intelligent systems engineered by GTL Labs.</Reveal>
     </div>
     <div className="studio-filters" role="group" aria-label="Filter projects">
-      {FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setExpanded(false); }}>{label} <sup>{filterProjects(projects, value).length}</sup></button>)}
+      {FILTERS.map(([value, label]) => {
+        const active = filter === value;
+        return <button type="button" key={value} aria-pressed={active} onClick={() => { setFilter(value); setExpanded(false); }}>
+          {active && !reduced && <Motion.span layoutId="work-filter-pill" className="studio-filter-pill" transition={{ type: 'spring', stiffness: 380, damping: 30 }} aria-hidden="true" />}
+          <span className="studio-filter-label">{label} <sup>{filterProjects(projects, value).length}</sup></span>
+        </button>;
+      })}
     </div>
     <Motion.div key={filter} className="studio-project-grid" initial={{ opacity: .65 }} animate={{ opacity: 1 }} transition={{ duration: .25 }}>
-      {visible.map((project, i) => <div key={project.id} className={'studio-work-item item-' + (i % 4)}><Reveal delay={(i % 2) * .14} distance={45}>
+      {visible.map((project, i) => <div key={project.id} className={'studio-work-item item-' + (i % 4)}><Reveal delay={(i % 2) * .12} distance={42}>
         <button type="button" className="studio-project-card" onClick={() => setSelected(project)}>
-          <div className="studio-project-media"><ProjectVisual project={project} eager={i < 2} /><span className="studio-project-hover">View project <Arrow /></span></div>
-          <div className="studio-project-caption"><div><h3>{project.title}</h3><p>{PROJECT_TYPES[project.id] || (project.tags || []).slice(0, 2).join(' / ') || 'Digital project'} <span>·</span> {project.status === 'ongoing' ? 'In progress' : 'Completed'}</p></div><span className="studio-card-arrow"><Arrow /></span></div>
+          <div className="studio-project-media">
+            <ProjectVisual project={project} index={i} eager={i < 2} />
+            <span className="studio-project-hover">View case study <Arrow /></span>
+          </div>
+          <div className="studio-project-body">
+            <div className="studio-project-caption">
+              <div>
+                <span className="studio-project-type">{PROJECT_TYPES[project.id] || 'Digital project'} · {project.date}</span>
+                <h3>{project.title}</h3>
+              </div>
+              <span className="studio-card-arrow"><Arrow /></span>
+            </div>
+            {project.tags?.length > 0 && (
+              <div className="studio-project-tags" aria-hidden="true">
+                {project.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
+                {project.tags.length > 3 && <span>+{project.tags.length - 3}</span>}
+              </div>
+            )}
+          </div>
         </button>
       </Reveal></div>)}
     </Motion.div>
