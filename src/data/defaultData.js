@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v7",
+  dataVersion: "2026-12-28_v8",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -150,7 +150,7 @@ export const DEFAULT_PORTFOLIO_DATA = {
       id: "proj_10",
       title: "eSupport Digital Marketing Portfolio",
       date: "Sept 2026",
-      images: [],
+      images: ["/images/esupport-portfolio.jpg"],
       desc: "A completed corporate portfolio website for eSupport Technologies, a Colombo-based full-service digital marketing and web development agency. Presents the agency's services (web development, SEO, ERP systems, digital marketing), key stats (150+ projects, 45+ brands, 300+ campaigns), its working approach, team and brand models, plus a call-to-action flow. Built as a polished marketing site with animated sections and interactive stat visuals.",
       tags: ["React", "TypeScript", "Vite", "Tailwind", "Framer Motion", "Recharts"],
       link: "#",
