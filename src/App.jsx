@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
-import { AnimatePresence, MotionConfig, motion as Motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion as Motion, useReducedMotion, useScroll, useSpring, useTransform, useInView } from 'framer-motion';
 import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX, FiPlus, FiMinus, FiGlobe } from 'react-icons/fi';
 import { usePortfolio } from './context/PortfolioContext';
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -24,21 +24,34 @@ function Arrow({ down = false }) {
 }
 
 const ease = [0.22, 1, 0.36, 1];
-function Reveal({ children, className, delay = 0 }) {
+// Reveal content once as it enters view, without intercepting the user's scroll.
+function Reveal({ children, className = '', delay = 0, distance = 36, as = 'div', ...props }) {
   const reduceMotion = useReducedMotion();
-  return <Motion.div className={className} initial={reduceMotion ? false : { opacity: 0, y: 48 }}
-    whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.05 }}
-    transition={{ duration: reduceMotion ? 0 : 0.75, delay: reduceMotion ? 0 : delay, ease }}>
+  const Element = as === 'p' ? Motion.p : as === 'form' ? Motion.form : Motion.div;
+  return <Element {...props} className={className + ' studio-scroll-reveal'}
+    initial={reduceMotion ? false : { opacity: 0, y: distance }}
+    whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.08 }}
+    transition={{ duration: reduceMotion ? 0 : .8, delay: reduceMotion ? 0 : delay, ease }}>
     {children}
-  </Motion.div>;
+  </Element>;
+}
+
+function useScrollDrift(ref, range) {
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const progress = useSpring(scrollYProgress, { stiffness: 130, damping: 27, mass: .35 });
+  const drift = useTransform(progress, [0, .5, 1], range);
+  return reduced ? undefined : drift;
 }
 
 function Hero() {
   const section = useRef(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, 130]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.11]);
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: .4 });
+  const y = useTransform(progress, [0, 1], [0, 145]);
+  const scale = useTransform(progress, [0, 1], [1, 1.12]);
+  const contentY = useTransform(progress, [0, 1], [0, -42]);
   const move = { initial: reduced ? false : { y: '110%' }, animate: { y: 0 }, transition: { duration: reduced ? 0 : 1.05, ease } };
   return <section id="home" className="studio-hero-v2" ref={section}>
     <Motion.div aria-hidden="true" className="studio-hero-visual" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 1.2 }}
@@ -48,13 +61,13 @@ function Hero() {
       <Motion.div className="studio-hero-top" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .6 }}>
         <p className="studio-kicker"><span className="studio-dot" /> Independent digital studio</p><span className="studio-location"><FiGlobe aria-hidden="true" /> Sri Lanka / Worldwide</span>
       </Motion.div>
-      <div className="studio-hero-main">
+      <Motion.div className="studio-hero-main" style={reduced ? {} : { y: contentY }}>
         <h1><span className="studio-line"><Motion.span {...move}>Ideas into</Motion.span></span><span className="studio-line"><Motion.span {...move} transition={{ ...move.transition, delay: reduced ? 0 : .11 }}>digital <i>reality.</i></Motion.span></span></h1>
         <Motion.div className="studio-hero-actions" initial={reduced ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .8, delay: reduced ? 0 : .28, ease }}>
           <p>We design and build digital experiences, intelligent products and software that moves businesses forward.</p>
           <a className="studio-button studio-hero-cta" href="#contact">Start a project <Arrow /></a>
         </Motion.div>
-      </div>
+      </Motion.div>
       <div className="studio-hero-foot"><a href="#projects" className="studio-scroll-cue"><span><Arrow down /></span> Explore our work</a><span>Design <b>+</b> Engineering</span></div>
     </div>
   </section>;
@@ -67,8 +80,10 @@ function ScrollProgress() {
 }
 
 function CapabilitiesStrip({ technologies }) {
+  const strip = useRef(null);
+  const inView = useInView(strip);
   if (!technologies.length) return null;
-  return <div className="studio-tech-strip" aria-label="Technologies we work with"><div className="studio-tech-track">
+  return <div ref={strip} className="studio-tech-strip" aria-label="Technologies we work with"><div className="studio-tech-track" data-visible={inView}>
     {[0, 1].map(i => <div className="studio-tech-group" key={i} aria-hidden={i === 1 ? 'true' : undefined}>{technologies.map((tech, ix) => <span key={tech + ix}>{tech}<b aria-hidden="true">✳</b></span>)}</div>)}
   </div></div>;
 }
@@ -97,10 +112,12 @@ function Header({ onOpenAdmin }) {
 
 function ProjectVisual({ project, eager = false }) {
   const images = projectImages(project);
-  return <div className={'studio-project-visual ' + (images.length ? 'has-image' : 'no-image')}>
+  const visual = useRef(null);
+  const drift = useScrollDrift(visual, ['14px', '0px', '-14px']);
+  return <Motion.div ref={visual} style={{ '--project-drift': drift }} className={'studio-project-visual ' + (images.length ? 'has-image' : 'no-image')}>
     {images.length ? <div className="studio-project-frame"><div className="studio-window-bar" aria-hidden="true"><i /><i /><i /></div><img src={images[0]} alt={project.title + ' interface'} loading={eager ? 'eager' : 'lazy'} decoding="async" /></div> :
       <div className="studio-text-art"><span>{PROJECT_TYPES[project.id] || 'Digital project'}</span><strong>{project.title}</strong><span>{(project.tags || []).slice(0, 3).join(' / ')}</span></div>}
-  </div>;
+  </Motion.div>;
 }
 
 function publicDescription(project) {
@@ -155,13 +172,13 @@ function Work({ projects }) {
   return <section id="projects" className="studio-shell studio-section studio-work">
     <div className="studio-section-heading">
       <Reveal><p className="studio-kicker">Selected projects</p><h2>Work that<br />makes sense<span>.</span></h2></Reveal>
-      <p>A collection of products, websites and systems built independently and in collaboration.</p>
+      <Reveal as="p" delay={.12} distance={20}>A collection of products, websites and systems built independently and in collaboration.</Reveal>
     </div>
     <div className="studio-filters" role="group" aria-label="Filter projects">
       {FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setExpanded(false); }}>{label} <sup>{filterProjects(projects, value).length}</sup></button>)}
     </div>
     <Motion.div key={filter} className="studio-project-grid" initial={{ opacity: .65 }} animate={{ opacity: 1 }} transition={{ duration: .25 }}>
-      {visible.map((project, i) => <div key={project.id} className={'studio-work-item item-' + (i % 4)}><Reveal delay={(i % 2) * .1}>
+      {visible.map((project, i) => <div key={project.id} className={'studio-work-item item-' + (i % 4)}><Reveal delay={(i % 2) * .14} distance={45}>
         <button type="button" className="studio-project-card" onClick={() => setSelected(project)}>
           <div className="studio-project-media"><ProjectVisual project={project} eager={i < 2} /><span className="studio-project-hover">View project <Arrow /></span></div>
           <div className="studio-project-caption"><div><h3>{project.title}</h3><p>{PROJECT_TYPES[project.id] || (project.tags || []).slice(0, 2).join(' / ') || 'Digital project'} <span>·</span> {project.status === 'ongoing' ? 'In progress' : 'Completed'}</p></div><span className="studio-card-arrow"><Arrow /></span></div>
@@ -177,26 +194,28 @@ function Work({ projects }) {
 function Services({ skills, technologies }) {
   const [active, setActive] = useState(null);
   const reduced = useReducedMotion();
+  const feature = useRef(null);
+  const symbolRotation = useScrollDrift(feature, ["-9deg", "0deg", "9deg"]);
   return <section id="skills" className="studio-services">
     <div className="studio-shell studio-section">
-      <div className="studio-services-heading"><Reveal><p className="studio-kicker">Our capabilities</p><h2>From concept<br />to <i>creation.</i></h2></Reveal><p>We bring together design, development and technology to build useful digital systems.</p></div>
+      <div className="studio-services-heading"><Reveal><p className="studio-kicker">Our capabilities</p><h2>From concept<br />to <i>creation.</i></h2></Reveal><Reveal as="p" delay={.12} distance={20}>We bring together design, development and technology to build useful digital systems.</Reveal></div>
       <div className="studio-service-layout">
-        <div className="studio-service-feature"><span className="studio-service-symbol" aria-hidden="true"><FiArrowUpRight /></span><div><strong>Build with<br />purpose.</strong><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div></div>
+        <Reveal className="studio-service-feature" distance={32}><Motion.span ref={feature} className="studio-service-symbol" style={{ "--symbol-rotation": symbolRotation }} aria-hidden="true"><FiArrowUpRight /></Motion.span><div><strong>Build with<br />purpose.</strong><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div></Reveal>
         <div className="studio-service-list">
-          {skills.map(skill => <Reveal key={skill.id}><div className={'studio-service-row ' + (active === skill.id ? 'active' : '')}>
+          {skills.map((skill,i) => <Reveal key={skill.id} delay={(i % 4) * .055} distance={22}><div className={'studio-service-row ' + (active === skill.id ? 'active' : '')}>
             <button type="button" className="studio-service-button" aria-expanded={active === skill.id} aria-controls={'service-' + skill.id} onClick={() => setActive(active === skill.id ? null : skill.id)}><h3>{skill.title}</h3><span className="studio-service-icon">{active === skill.id ? <FiMinus /> : <FiPlus />}</span></button>
             <Motion.div id={'service-' + skill.id} initial={false} animate={{ height: active === skill.id ? 'auto' : 0, opacity: active === skill.id ? 1 : 0 }} transition={{ duration: reduced ? 0 : .35, ease }} className="studio-service-detail" aria-hidden={active !== skill.id}><p>{skill.desc}</p></Motion.div>
           </div></Reveal>)}
         </div>
       </div>
-      {technologies.length > 0 && <div className="studio-tech"><p className="studio-kicker">Technology stack</p><p>{technologies.join('  /  ')}</p></div>}
+      {technologies.length > 0 && <Reveal className="studio-tech" distance={20}><p className="studio-kicker">Technology stack</p><p>{technologies.join('  /  ')}</p></Reveal>}
     </div>
   </section>;
 }
 
 function About() {
   return <section id="about" className="studio-shell studio-section studio-company">
-    <div className="studio-company-intro"><Reveal><p className="studio-kicker">About the studio</p><h2>Good ideas.<br /><i>Built properly.</i></h2></Reveal><Reveal className="studio-company-description"><p>Ganindu Studio is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
+    <div className="studio-company-intro"><Reveal><p className="studio-kicker">About the studio</p><h2>Good ideas.<br /><i>Built properly.</i></h2></Reveal><Reveal className="studio-company-description" delay={.12} distance={24}><p>Ganindu Studio is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
     <div className="studio-company-process">{[['Discover','Understand the business, users and real problem.'],['Design','Shape the experience, architecture and visual direction.'],['Build','Develop, test and refine a solution that works.']].map(([title,desc],i)=><Reveal key={title} delay={i*.1} className="studio-process-card"><span className="studio-kicker">0{i+1} / Our approach</span><h3>{title}<Arrow /></h3><p>{desc}</p></Reveal>)}</div>
   </section>;
 }
@@ -229,13 +248,13 @@ function Contact({ data }) {
   return <section id="contact" className="studio-contact">
     <div className="studio-shell studio-section studio-contact-layout">
       <Reveal><p className="studio-kicker">Start a conversation</p><h2>Let’s make<br /><i>it happen.</i></h2><p>Tell us what you're working on, what needs to change, or what you'd like to build from scratch.</p></Reveal>
-      <form className="studio-form" onSubmit={submit}>
+      <Reveal as="form" className="studio-form" onSubmit={submit} delay={.12} distance={32}>
         <div className="studio-form-row"><label>Your name<input required autoComplete="name" name="name" value={form.name} onChange={change} placeholder="Jane Smith" /></label><label>Email address<input required type="email" autoComplete="email" name="email" value={form.email} onChange={change} placeholder="jane@company.com" /></label></div>
         <label>What are you looking for?<input name="subject" value={form.subject} onChange={change} placeholder="Website, product or software project" /></label>
         <label>Tell us about your project<textarea required name="message" rows="4" value={form.message} onChange={change} placeholder="A little about your idea, timeline or goals..." /></label>
         <button className="studio-button" disabled={sending} type="submit">{sending ? 'Sending…' : 'Send inquiry'} <FiArrowRight aria-hidden="true" /></button>
         {status && <p className={'studio-form-status ' + (status.error ? 'is-error' : '')} role={status.error ? 'alert' : 'status'}>{status.text}</p>}
-      </form>
+      </Reveal>
     </div>
   </section>;
 }
@@ -269,7 +288,7 @@ function App() {
         <About />
         <Contact data={data} />
       </main>
-      <footer className="studio-footer"><div className="studio-shell"><div className="studio-footer-top"><a href="#home" className="studio-brand" aria-label="Ganindu Studio home"><span className="studio-brand-mark" aria-hidden="true"><FiArrowUpRight /></span>ganindu<span className="studio-brand-dot">.</span><small>studio</small></a><div className="studio-socials"><a href="#projects">Work <Arrow /></a><a href="#skills">Services <Arrow /></a><a href="#contact">Contact <Arrow /></a></div><a href="#home" className="studio-text-link">Back to top ↑</a></div><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} Ganindu Studio</span><span>Design & development · Sri Lanka</span></div></div></footer>
+      <footer className="studio-footer"><div className="studio-shell"><Reveal className="studio-footer-top" distance={18}><a href="#home" className="studio-brand" aria-label="Ganindu Studio home"><span className="studio-brand-mark" aria-hidden="true"><FiArrowUpRight /></span>ganindu<span className="studio-brand-dot">.</span><small>studio</small></a><div className="studio-socials"><a href="#projects">Work <Arrow /></a><a href="#skills">Services <Arrow /></a><a href="#contact">Contact <Arrow /></a></div><a href="#home" className="studio-text-link">Back to top ↑</a></Reveal><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} Ganindu Studio</span><span>Design & development · Sri Lanka</span></div></div></footer>
     </div>
     {authOpen && <AdminAuthModal isOpen onClose={() => setAuthOpen(false)} />}
   </MotionConfig>;

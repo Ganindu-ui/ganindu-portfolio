@@ -404,3 +404,18 @@ body { margin: 0; min-width: 320px; }
 .studio-company-process {grid-template-columns:1fr;margin-top:35px;}
 .studio-process-card,.studio-process-card:first-child {padding:20px 0;min-height:0;border-right:none;border-bottom:1px solid #b9bcb1;gap:12px;}
 }
+
+/* Scroll-linked depth sits on the existing artwork, not on the page layout. */
+.studio-project-frame { translate: 0 clamp(-14px, var(--project-drift, 0px), 14px); }
+.studio-service-symbol { rotate: var(--symbol-rotation, 0deg); }
+.studio-tech-track[data-visible="false"] { animation-play-state: paused; }
+/* Keyboard navigation must never land on content that is still revealing. */
+.studio-scroll-reveal:focus-within { opacity: 1 !important; transform: none !important; }
+@media (max-width: 700px) {
+  .studio-project-frame { translate: 0 clamp(-7px, var(--project-drift, 0px), 7px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-scroll-reveal { opacity: 1 !important; transform: none !important; }
+  .studio-project-frame { translate: none; }
+  .studio-service-symbol { rotate: none; }
+}
