@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v9",
+  dataVersion: "2026-12-28_v10",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -98,7 +98,7 @@ export const DEFAULT_PORTFOLIO_DATA = {
       id: "proj_13",
       title: "Hotel Management System - Nuwara Eliya",
       date: "Oct 2026",
-      images: [],
+      images: ["/images/hotel-nuwara-eliya.jpg"],
       desc: "A complete hotel management platform built as an eSupport group project, covering rooms and cottages, reservations with online booking, food ordering, housekeeping, laundry, maintenance, employee attendance and payroll, and an accounting automation engine that syncs ledger entries in real time (trial balance, balance sheet, income statement, cash flow). I owned the user management system end to end: account CRUD, role management across six roles (admin, manager, reception, kitchen, staff, user), area-scoped permissions, and profile/password flows.",
       tags: ["Laravel", "PHP", "MySQL", "Blade", "Tailwind"],
       link: "#",
