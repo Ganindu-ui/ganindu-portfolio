@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { DEFAULT_PORTFOLIO_DATA } from '../data/defaultData';
 
 const LOCAL_STORAGE_KEY = 'ganindu_portfolio_data_v2';
@@ -66,6 +66,9 @@ export const PortfolioProvider = ({ children }) => {
 
   const [canSaveToDisk, setCanSaveToDisk] = useState(false);
   const [diskSaveStatus, setDiskSaveStatus] = useState('idle');
+  // A page load is not an edit. Snapshot the initial data so Vite never
+  // rewrites its source module just because the provider mounted.
+  const lastDiskSnapshot = useRef(JSON.stringify(data));
 
   // Check if Vite local dev server endpoint is available
   useEffect(() => {
@@ -81,14 +84,16 @@ export const PortfolioProvider = ({ children }) => {
 
   const saveToDisk = async (customData) => {
     const payload = customData || data;
+    const snapshot = JSON.stringify(payload);
     setDiskSaveStatus('saving');
     try {
       const res = await fetch('/api/save-portfolio-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: snapshot
       });
       if (res.ok) {
+        lastDiskSnapshot.current = snapshot;
         setDiskSaveStatus('saved');
         setTimeout(() => setDiskSaveStatus('idle'), 3000);
         return { success: true };
@@ -129,18 +134,26 @@ export const PortfolioProvider = ({ children }) => {
       console.error('Failed to save portfolio data to localStorage', e);
     }
 
-    // Auto-save to disk in dev mode
-    if (canSaveToDisk) {
-      const timer = setTimeout(() => {
-        fetch('/api/save-portfolio-data', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).catch(() => {});
+    // Only actual authenticated admin edits need to reach the source file.
+    // Comparing snapshots prevents a hot-reload -> mount -> write cycle.
+    if (canSaveToDisk && (isAdminAuthenticated || (currentView === 'admin' && data.adminSettings?.allowAutoLogin))) {
+      const snapshot = JSON.stringify(data);
+      if (snapshot === lastDiskSnapshot.current) return;
+      const timer = setTimeout(async () => {
+        try {
+          const response = await fetch('/api/save-portfolio-data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: snapshot
+          });
+          if (response.ok) lastDiskSnapshot.current = snapshot;
+        } catch {
+          // Browser storage remains the fallback if the dev server is unavailable.
+        }
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [data, canSaveToDisk]);
+  }, [data, canSaveToDisk, isAdminAuthenticated, currentView]);
 
   // Keep URL in sync with view
   useEffect(() => {
@@ -463,3 +476,4 @@ export const usePortfolio = () => {
   }
   return context;
 };
+

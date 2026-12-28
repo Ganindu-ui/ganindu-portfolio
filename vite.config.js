@@ -3,12 +3,18 @@ import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { createPortfolioDiskSync } from './scripts/portfolioDiskSync.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 function portfolioDevServerPlugin() {
+  const dataPath = path.resolve(__dirname, 'src/data/defaultData.js')
+  const diskSync = createPortfolioDiskSync(dataPath)
   return {
     name: 'portfolio-dev-server',
+    handleHotUpdate(ctx) {
+      if (diskSync.shouldIgnoreHotUpdate(ctx.file)) return []
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         if (req.url === '/api/dev-status' && req.method === 'GET') {
@@ -23,9 +29,7 @@ function portfolioDevServerPlugin() {
           req.on('end', () => {
             try {
               const data = JSON.parse(body)
-              const filePath = path.resolve(__dirname, 'src/data/defaultData.js')
-              const content = `export const DEFAULT_PORTFOLIO_DATA = ${JSON.stringify(data, null, 2)};\n`
-              fs.writeFileSync(filePath, content, 'utf-8')
+              diskSync.write(data)
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ success: true, message: 'Saved to defaultData.js successfully!' }))
             } catch (err) {
@@ -78,4 +82,5 @@ function portfolioDevServerPlugin() {
 export default defineConfig({
   plugins: [react(), portfolioDevServerPlugin()],
 })
+
 
