@@ -5,25 +5,28 @@ const LOCAL_STORAGE_KEY = 'ganindu_portfolio_data_v2';
 const AUTH_KEY = 'ganindu_portfolio_admin_auth';
 const DELETED_DEFAULTS_KEY = 'ganindu_portfolio_deleted_default_projects';
 
+const RETIRED_DEFAULT_PROJECT_IDS = new Set(['proj_3', 'proj_4', 'proj_5']);
+
 // Keep the visitor's saved projects, but surface default projects that were
 // added to defaultData.js after their last save (e.g. new portfolio entries),
 // unless the visitor explicitly deleted that default project.
 const mergeSavedProjects = (savedProjects) => {
+  const activeSavedProjects = savedProjects.filter((p) => !RETIRED_DEFAULT_PROJECT_IDS.has(p.id));
   let deletedDefaultIds = [];
   try {
     deletedDefaultIds = JSON.parse(localStorage.getItem(DELETED_DEFAULTS_KEY) || '[]');
   } catch {
     deletedDefaultIds = [];
   }
-  const savedIds = new Set(savedProjects.map((p) => p.id));
+  const savedIds = new Set(activeSavedProjects.map((p) => p.id));
   const missingDefaults = DEFAULT_PORTFOLIO_DATA.projects.filter(
     (d) => !savedIds.has(d.id) && !deletedDefaultIds.includes(d.id)
   );
-  if (missingDefaults.length === 0) return savedProjects;
+  if (missingDefaults.length === 0) return activeSavedProjects;
   // Interleave the missing defaults where their `order` from defaultData.js
   // says they belong, so newly added entries appear in the position the data
   // file placed them (e.g. right after the pinned group) instead of at the end.
-  const merged = savedProjects.map((p, i) => ({ sortKey: i, item: { ...p, order: p.order ?? i + 1 } }));
+  const merged = activeSavedProjects.map((p, i) => ({ sortKey: i, item: { ...p, order: p.order ?? i + 1 } }));
   missingDefaults.forEach((d) => merged.push({ sortKey: savedProjects.length + 1e9, item: { ...d } }));
   merged.sort((a, b) => (a.item.order - b.item.order) || (a.sortKey - b.sortKey));
   return merged.map(({ item }, idx) => ({ ...item, order: idx + 1 }));

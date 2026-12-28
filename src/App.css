@@ -205,8 +205,8 @@ body { margin: 0; min-width: 320px; }
 .studio-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--lime); z-index: 100; transform-origin: 0 50%; pointer-events: none; }
 .studio-header { background: #10110f; color: #f2f1eb; border-color: #343630; }
 .studio-header-inner { min-height: 76px; }
-.studio-brand { font-size: 30px; gap: 2px; letter-spacing: -.075em; }
-.studio-brand .studio-brand-mark { display: inline-grid; place-items: center; font-family: Arial,sans-serif; font-size: 27px; font-weight: 900; background: var(--lime); color: #111; width: 35px; height: 35px; border-radius: 3px; margin-right: 9px; letter-spacing: -.05em; align-self: center; }
+.studio-brand { font-size: 28px; gap: 2px; letter-spacing: -.045em; align-items: center; }
+.studio-brand .studio-brand-mark { display: inline-grid; place-items: center; font-family: Arial,sans-serif; font-size: 27px; font-weight: 900; background: var(--lime); color: #111; width: 35px; height: 35px; border-radius: 6px; margin-right: 10px; letter-spacing: -.05em; align-self: center; }
 .studio-brand .studio-brand-dot { color: var(--lime); }
 .studio-brand small { color: #adada6; font-size: 12px; margin-left: 5px; }
 .studio-nav { gap: clamp(22px,4.4vw,65px); font-weight: 500; }

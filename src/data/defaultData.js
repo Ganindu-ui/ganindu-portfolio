@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-10-24_v2",
+  dataVersion: "2026-12-28_v3",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -210,45 +210,6 @@ export const DEFAULT_PORTFOLIO_DATA = {
       status: "completed",
       isPinned: false,
       order: 10
-    },
-    {
-      id: "proj_3",
-      title: "Portfolio 2026",
-      date: "Jan 2026",
-      images: ["/images/image.png", "/images/portfolio_2.png"],
-      desc: "This advanced React Single Page Application featuring Framer Motion animations and complex state management.",
-      tags: ["React", "Vite", "Motion", "CSS Modules"],
-      link: "https://ganindu-portfolio.vercel.app/",
-      repo: "https://github.com/Ganindu-ui/ganindu-portfolio.git",
-      status: "completed",
-      isPinned: false,
-      order: 11
-    },
-    {
-      id: "proj_4",
-      title: "Traffic Data Visualizer",
-      date: "Nov 2023",
-      images: ["/images/traffic data analyser.png"],
-      desc: "A Python-based traffic analysis tool using Tkinter. Reads daily survey data and displays vehicle frequency histograms.",
-      tags: ["Python", "Tkinter", "Pandas", "Matplotlib"],
-      link: "#",
-      repo: "https://github.com/Ganindu-ui/Python-based-traffic-data-analysis-system.git",
-      status: "completed",
-      isPinned: false,
-      order: 12
-    },
-    {
-      id: "proj_5",
-      title: "Life Below Water",
-      date: "Sept 2024",
-      images: ["/images/Life Below Water.png"],
-      desc: "A web project inspired by UN Goal 14. Raises awareness about protecting oceans through interactive visuals.",
-      tags: ["HTML5", "CSS3", "JS", "GreenSock"],
-      link: "#",
-      repo: "#",
-      status: "completed",
-      isPinned: false,
-      order: 13
     }
   ],
   certificates: [

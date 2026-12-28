@@ -16,7 +16,7 @@ const PROJECT_TYPES = {
   proj_1: 'Business software', proj_2: 'Legal technology', proj_6: 'Booking & automation',
   proj_7: 'E-commerce', proj_9: 'AI & knowledge systems', proj_11: 'E-commerce',
   proj_12: 'Team project', proj_13: 'Hospitality software', proj_10: 'Corporate website',
-  proj_8: 'Booking & operations', proj_3: 'Web experience', proj_4: 'Data analysis', proj_5: 'Educational website',
+  proj_8: 'Booking & operations',
 };
 
 function Arrow({ down = false }) {
@@ -120,6 +120,18 @@ function CapabilitiesStrip({ technologies }) {
   </div></div>;
 }
 
+function BrandLogo({ onClick }) {
+  return <a href="#home" className="studio-brand" onClick={onClick} aria-label="GTL Labs home">
+    <span className="studio-brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M19.5 8.5H12.5A4.5 4.5 0 0 0 8 13v6a4.5 4.5 0 0 0 4.5 4.5h6.5a4.5 4.5 0 0 0 4.5-4.5v-3.5H17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="21" y="6.5" width="4.2" height="4.2" rx="1.1" fill="currentColor" />
+      </svg>
+    </span>
+    GTL Labs
+  </a>;
+}
+
 function Header({ onOpenAdmin }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const clicks = useRef({ count: 0, last: 0 });
@@ -132,7 +144,7 @@ function Header({ onOpenAdmin }) {
   }
   return <header className="studio-header">
     <div className="studio-shell studio-header-inner">
-      <a href="#home" className="studio-brand" onClick={brandClick} aria-label="Ganindu Studio home"><span className="studio-brand-mark" aria-hidden="true"><FiArrowUpRight /></span>ganindu<span className="studio-brand-dot">.</span><small>studio</small></a>
+      <BrandLogo onClick={brandClick} />
       <button type="button" className="studio-menu-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="studio-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <FiX /> : <FiMenu />}</button>
       <nav id="studio-nav" aria-label="Main navigation" className={menuOpen ? 'studio-nav is-open' : 'studio-nav'} onKeyDown={e => { if (e.key === 'Escape') setMenuOpen(false); }}>
         {NAV.map(([id, label]) => <a key={id} href={'#' + id} onClick={() => setMenuOpen(false)}>{label}</a>)}
@@ -322,7 +334,7 @@ function App() {
         <About />
         <Contact data={data} />
       </main>
-      <footer className="studio-footer"><div className="studio-shell"><Reveal className="studio-footer-top" distance={18}><a href="#home" className="studio-brand" aria-label="Ganindu Studio home"><span className="studio-brand-mark" aria-hidden="true"><FiArrowUpRight /></span>ganindu<span className="studio-brand-dot">.</span><small>studio</small></a><div className="studio-socials"><a href="#projects">Work <Arrow /></a><a href="#skills">Services <Arrow /></a><a href="#contact">Contact <Arrow /></a></div><a href="#home" className="studio-text-link">Back to top ↑</a></Reveal><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} Ganindu Studio</span><span>Design & development · Sri Lanka</span></div></div></footer>
+      <footer className="studio-footer"><div className="studio-shell"><Reveal className="studio-footer-top" distance={18}><BrandLogo /><div className="studio-socials"><a href="#projects">Work <Arrow /></a><a href="#skills">Services <Arrow /></a><a href="#contact">Contact <Arrow /></a></div><a href="#home" className="studio-text-link">Back to top ↑</a></Reveal><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} GTL Labs</span><span>Design & development · Sri Lanka</span></div></div></footer>
     </div>
     {authOpen && <AdminAuthModal isOpen onClose={() => setAuthOpen(false)} />}
   </MotionConfig>;
