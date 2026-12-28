@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FaLock, FaKey, FaTimes, FaArrowRight, FaShieldAlt } from 'react-icons/fa';
 import { usePortfolio } from '../../context/PortfolioContext';
 
-export const AdminAuthModal = ({ isOpen, onClose }) => {
+export const AdminAuthModal = ({ isOpen, onClose, onSuccess = onClose }) => {
   const { loginAdmin, setCurrentView } = usePortfolio();
   const [pin, setPin] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -15,7 +15,7 @@ export const AdminAuthModal = ({ isOpen, onClose }) => {
     const res = loginAdmin(pin);
     if (res.success) {
       setCurrentView('admin');
-      onClose();
+      onSuccess();
     } else {
       setErrorMsg(res.message || 'Incorrect passcode');
     }
@@ -126,9 +126,13 @@ export const AdminAuthModal = ({ isOpen, onClose }) => {
               type="button"
               className="admin-btn admin-btn-secondary admin-btn-sm"
               onClick={() => {
-                loginAdmin('1234');
-                setCurrentView('admin');
-                onClose();
+                const result = loginAdmin('1234');
+                if (result.success) {
+                  setCurrentView('admin');
+                  onSuccess();
+                } else {
+                  setErrorMsg(result.message || 'Incorrect passcode');
+                }
               }}
               style={{ width: '100%', fontSize: '0.8rem' }}
             >
@@ -140,3 +144,4 @@ export const AdminAuthModal = ({ isOpen, onClose }) => {
     </div>
   );
 };
+

@@ -1,1459 +1,235 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
-import {
-  motion,
-  useScroll,
-  useSpring,
-  useTransform,
-  AnimatePresence,
-  useInView
-} from 'framer-motion';
-import {
-  FaGithub,
-  FaLinkedin,
-  FaInstagram,
-  FaCode,
-  FaServer,
-  FaPaintBrush,
-  FaBrain,
-  FaMicrochip,
-  FaUser,
-  FaRocket,
-  FaEnvelope,
-  FaExternalLinkAlt,
-  FaPaperPlane,
-  FaArrowUp,
-  FaDatabase,
-  FaMobileAlt,
-  FaCloud,
-  FaTimes,
-  FaLock,
-  FaThumbtack,
-  FaBolt,
-  FaCheckCircle,
-  FaCertificate,
-  FaCog,
-  FaLaptopCode,
-  FaTools,
-  FaReact,
-  FaNodeJs,
-  FaPython
-} from 'react-icons/fa';
-import { SiJavascript, SiTailwindcss, SiFramer, SiThreedotjs, SiMongodb } from 'react-icons/si';
-import './App.css';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
+import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX } from 'react-icons/fi';
 import { usePortfolio } from './context/PortfolioContext';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminAuthModal } from './components/admin/AdminAuthModal';
+import { filterProjects, projectImages, safeLink } from './utils/studio.js';
+import './App.css';
 
-// ==========================================
-//              NAVIGATION DATA
-// ==========================================
-
-const NAV_LINKS = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'certificates', label: 'Certificates' },
-  { id: 'contact', label: 'Contact' }
+const NAV = [
+  ['projects', 'Work'], ['skills', 'Services'], ['about', 'Studio'],
 ];
+const FILTERS = [['all', 'All work'], ['pinned', 'Featured'], ['ongoing', 'In progress'], ['completed', 'Completed']];
+const PROJECT_TYPES = {
+  proj_1: 'Business software', proj_2: 'Legal technology', proj_6: 'Booking & automation',
+  proj_7: 'E-commerce', proj_9: 'AI & knowledge systems', proj_11: 'E-commerce',
+  proj_12: 'Team project', proj_13: 'Hospitality software', proj_10: 'Corporate website',
+  proj_8: 'Booking & operations', proj_3: 'Web experience', proj_4: 'Data analysis', proj_5: 'Educational website',
+};
 
-// Helper to map skill icon keys to icon components
-const getSkillIcon = (iconKey) => {
-  switch (iconKey) {
-    case 'code':
-      return <FaCode />;
-    case 'server':
-      return <FaServer />;
-    case 'microchip':
-      return <FaMicrochip />;
-    case 'brain':
-      return <FaBrain />;
-    case 'database':
-      return <FaDatabase />;
-    case 'cloud':
-      return <FaCloud />;
-    case 'laptop':
-      return <FaLaptopCode />;
-    case 'tools':
-      return <FaTools />;
-    default:
-      return <FaCode />;
+function Arrow({ down = false }) {
+  return down ? <FiArrowDown aria-hidden="true" /> : <FiArrowUpRight aria-hidden="true" />;
+}
+
+function Reveal({ children, className }) {
+  const reduceMotion = useReducedMotion();
+  return <Motion.div className={className} initial={false}
+    whileInView={reduceMotion ? {} : { y: [14, 0] }}
+    viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.45, ease: 'easeOut' }}>
+    {children}
+  </Motion.div>;
+}
+
+function Header({ onOpenAdmin }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const clicks = useRef({ count: 0, last: 0 });
+  function brandClick() {
+    const now = Date.now();
+    clicks.current.count = now - clicks.current.last < 1200 ? clicks.current.count + 1 : 1;
+    clicks.current.last = now;
+    if (clicks.current.count === 3) { clicks.current.count = 0; onOpenAdmin(); }
+    setMenuOpen(false);
   }
-};
+  return <header className="studio-header">
+    <div className="studio-shell studio-header-inner">
+      <a href="#home" className="studio-brand" onClick={brandClick} aria-label="Ganindu Studio home">ganindu<span>.</span><small>studio</small></a>
+      <button type="button" className="studio-menu-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="studio-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <FiX /> : <FiMenu />}</button>
+      <nav id="studio-nav" aria-label="Main navigation" className={menuOpen ? 'studio-nav is-open' : 'studio-nav'} onKeyDown={e => { if (e.key === 'Escape') setMenuOpen(false); }}>
+        {NAV.map(([id, label]) => <a key={id} href={'#' + id} onClick={() => setMenuOpen(false)}>{label}</a>)}
+        <a href="#contact" className="studio-nav-contact" onClick={() => setMenuOpen(false)}>Let's talk <Arrow /></a>
+      </nav>
+    </div>
+  </header>;
+}
 
-// Helper to map social ID to icon
-const getSocialIcon = (id) => {
-  switch (id) {
-    case 'github':
-      return FaGithub;
-    case 'linkedin':
-      return FaLinkedin;
-    case 'instagram':
-      return FaInstagram;
-    default:
-      return FaExternalLinkAlt;
-  }
-};
+function ProjectVisual({ project, eager = false }) {
+  const images = projectImages(project);
+  return <div className={'studio-project-visual ' + (images.length ? 'has-image' : 'no-image')}>
+    {images.length ? <img src={images[0]} alt={project.title + ' interface'} loading={eager ? 'eager' : 'lazy'} decoding="async" /> :
+      <div className="studio-text-art"><span>{PROJECT_TYPES[project.id] || 'Digital project'}</span><strong>{project.title}</strong><span>{(project.tags || []).slice(0, 3).join(' / ')}</span></div>}
+  </div>;
+}
 
-// Helper to map hero tech-stack names to brand icons + brand colors
-const TECH_BRANDS = {
-  react: { Icon: FaReact, color: '#61DAFB' },
-  javascript: { Icon: SiJavascript, color: '#F7DF1E' },
-  'node.js': { Icon: FaNodeJs, color: '#83CD29' },
-  tailwind: { Icon: SiTailwindcss, color: '#38BDF8' },
-  python: { Icon: FaPython, color: '#4B8BBE' },
-  framer: { Icon: SiFramer, color: '#F5F5F5' },
-  'three.js': { Icon: SiThreedotjs, color: '#8FD7FF' },
-  mongodb: { Icon: SiMongodb, color: '#47A248' }
-};
-
-const getTechBrand = (name) => {
-  const brand = TECH_BRANDS[String(name || '').toLowerCase()];
-  return brand || { Icon: FaCode, color: '#a855f7' };
-};
-
-// ==========================================
-//           ANIMATION VARIANTS
-// ==========================================
-
-const VARIANTS = {
-  containerStagger: {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15,
-        delayChildren: 0.2
-      }
-    }
-  },
-  fadeInUp: {
-    hidden: { opacity: 0, y: 40 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { type: 'spring', stiffness: 50, damping: 20 }
-    }
-  },
-  fadeInLeft: {
-    hidden: { opacity: 0, x: -60 },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: { duration: 0.8, ease: 'easeOut' }
-    }
-  },
-  fadeInRight: {
-    hidden: { opacity: 0, x: 60 },
-    visible: {
-      opacity: 1,
-      x: 0,
-      transition: { duration: 0.8, ease: 'easeOut' }
-    }
-  },
-  scaleIn: {
-    hidden: { opacity: 0, scale: 0.8 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      transition: { duration: 0.5, ease: 'backOut' }
-    }
-  },
-  float: {
-    animate: {
-      y: [0, -20, 0],
-      rotate: [0, 1, -1, 0],
-      transition: {
-        duration: 5,
-        repeat: Infinity,
-        ease: 'easeInOut'
-      }
-    }
-  },
-  pulseGlow: {
-    animate: {
-      boxShadow: [
-        '0 0 0px rgba(168, 85, 247, 0)',
-        '0 0 20px rgba(168, 85, 247, 0.5)',
-        '0 0 0px rgba(168, 85, 247, 0)'
-      ],
-      transition: {
-        duration: 2,
-        repeat: Infinity
-      }
-    }
-  },
-  typingContainer: {
-    hidden: { opacity: 1 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.08 }
-    }
-  },
-  typingLetter: {
-    hidden: { opacity: 0, y: 20, rotateX: 90 },
-    visible: { opacity: 1, y: 0, rotateX: 0 }
-  }
-};
-
-// ==========================================
-//           SUB-COMPONENTS
-// ==========================================
-
-const SplashScreen = ({ onComplete }) => {
-  const [progress, setProgress] = useState(0);
-
+function ProjectDialog({ project, onClose }) {
+  const dialog = useRef(null);
+  const [index, setIndex] = useState(0);
+  const images = projectImages(project);
   useEffect(() => {
-    const start = performance.now();
-    const duration = 2600;
-    let raf;
-    const tick = (now) => {
-      const elapsed = now - start;
-      const pct = Math.min(100, Math.round((elapsed / duration) * 100));
-      setProgress(pct);
-      if (pct < 100) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        setTimeout(onComplete, 700);
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [onComplete]);
-
-  const rainCols = Array.from({ length: 18 }, (_, i) => i);
-  const codeChars = ['</', '{}', '=>', '[];', 'fn()', 'git', 'npm', '0x1', '&&', '||', 'API', '404', 'SSH', 'JWT', 'AI', 'GPU', 'let', '==='];
-
-  return (
-    <motion.div
-      className="splash-container"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.05, filter: 'blur(16px)' }}
-      transition={{ duration: 0.7, ease: 'easeInOut' }}
-    >
-      <div className="splash-rain" aria-hidden>
-        {rainCols.map((col) => (
-          <motion.div
-            key={col}
-            className="splash-rain-col"
-            style={{ left: `${(col / 18) * 100}%`, animationDelay: `${col * 0.18}s` }}
-          >
-            {Array.from({ length: 10 }, (_, r) => (
-              <span key={r} style={{ animationDelay: `${r * 0.3 + col * 0.1}s` }}>
-                {codeChars[(col + r) % codeChars.length]}
-              </span>
-            ))}
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="splash-content">
-        <motion.div
-          className="splash-orb"
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{
-            scale: [0, 1.2, 1],
-            opacity: [0, 1, 1],
-            borderRadius: ['50%', '40% 60% 60% 40% / 60% 40% 60% 40%', '50%']
-          }}
-          transition={{ duration: 1.2, ease: 'easeOut', times: [0, 0.6, 1] }}
-        >
-          <div className="splash-orb-inner" />
-        </motion.div>
-
-        <motion.h1
-          className="splash-title"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.8 }}
-        >
-          {[...'Ganindu'].map((char, i) => (
-            <motion.span
-              key={i}
-              initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ delay: 0.9 + i * 0.09, duration: 0.4 }}
-            >
-              {char}
-            </motion.span>
-          ))}
-          <motion.span
-            className="splash-dot-dev"
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.7, duration: 0.5 }}
-          >
-            .dev
-          </motion.span>
-        </motion.h1>
-
-        <motion.p
-          className="splash-tagline"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.8, duration: 0.6 }}
-        >
-          Full Stack Developer
-        </motion.p>
-
-        <motion.div
-          className="splash-progress-wrap"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-        >
-          <div className="splash-progress-bar-bg">
-            <motion.div
-              className="splash-progress-bar-fill"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <span className="splash-progress-pct">{progress}%</span>
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-};
-
-// ─── Navbar ──────────────────────────────────────────────────────────────────
-const Navbar = ({ onOpenAdmin }) => {
-  const [active, setActive] = useState('');
-  const [logoClicks, setLogoClicks] = useState(0);
-  const logoTimerRef = useRef(null);
-  const { data } = usePortfolio();
-  const hero = data.hero || {};
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = NAV_LINKS.map((l) => document.getElementById(l.id));
-      const scrollY = window.scrollY + 100;
-      let current = '';
-      sections.forEach((sec) => {
-        if (sec && sec.offsetTop <= scrollY) current = sec.id;
-      });
-      setActive(current);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const handleSecretLogoClick = (e) => {
-    setLogoClicks((prev) => {
-      const updated = prev + 1;
-      if (updated >= 3) {
-        e.preventDefault();
-        onOpenAdmin();
-        return 0;
-      }
-      return updated;
-    });
-
-    if (logoTimerRef.current) clearTimeout(logoTimerRef.current);
-    logoTimerRef.current = setTimeout(() => {
-      setLogoClicks(0);
-    }, 1200);
-  };
-
-  return (
-    <motion.nav
-      className="navbar"
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.8, ease: 'circOut' }}
-    >
-      <a href="#" className="logo interactive" onClick={handleSecretLogoClick}>
-        <span className="logo-icon">⬡</span>
-        {hero.name ? hero.name.split(' ')[0] : 'Ganindu'}
-        <span className="text-highlight">.dev</span>
-      </a>
-
-      <div className="nav-pill-wrap">
-        <ul className="nav-menu">
-          {NAV_LINKS.map((link, i) => (
-            <motion.li
-              key={link.id}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 + i * 0.08 }}
-            >
-              <a
-                href={`#${link.id}`}
-                className={`nav-link interactive${active === link.id ? ' active' : ''}`}
-              >
-                {link.label}
-                {active === link.id && (
-                  <motion.span
-                    className="nav-active-dot"
-                    layoutId="nav-dot"
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                  />
-                )}
-              </a>
-            </motion.li>
-          ))}
-        </ul>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-        <motion.a
-          href={hero.resumeUrl || '/Ganindu Wickramasinghe_CV.pdf.pdf'}
-          download={hero.resumeFileName || 'Ganindu_Wickramasinghe_Resume.pdf'}
-          className="btn-resume interactive"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          Resume ↓
-        </motion.a>
-      </div>
-    </motion.nav>
-  );
-};
-
-// ─── Hero Section ────────────────────────────────────────────────────────────
-const HeroSection = () => {
-  const { data } = usePortfolio();
-  const hero = data.hero || {};
-  const titleLetters = (hero.title_2 || 'Developer').split('');
-
-  return (
-    <section id="home" className="hero-section">
-      <div className="container hero-container">
-        <motion.div
-          className="hero-content"
-          variants={VARIANTS.containerStagger}
-          initial="hidden"
-          animate="visible"
-        >
-          <motion.div className="status-badge" variants={VARIANTS.fadeInUp}>
-            <span className="pulse-dot"></span>
-            {hero.statusBadge || 'Ready to Innovate'}
-          </motion.div>
-
-          <motion.h2 variants={VARIANTS.fadeInUp} className="hero-greeting">
-            {hero.greeting || "Hello, I'm"}{' '}
-            <span className="text-highlight">{hero.name || 'Ganindu Pabasara'}</span>
-          </motion.h2>
-
-          <h1 className="hero-title">
-            <motion.div variants={VARIANTS.fadeInUp} className="block-reveal">
-              {hero.title_1 || 'Full Stack'}
-            </motion.div>
-            <motion.div className="gradient-text-wrapper" variants={VARIANTS.typingContainer}>
-              {titleLetters.map((char, index) => (
-                <motion.span key={index} variants={VARIANTS.typingLetter} className="gradient-char">
-                  {char}
-                </motion.span>
-              ))}
-            </motion.div>
-          </h1>
-
-          <motion.p variants={VARIANTS.fadeInUp} className="hero-description">
-            {hero.description}
-          </motion.p>
-
-          <motion.div variants={VARIANTS.fadeInUp} className="hero-actions">
-            <a href="#projects" className="btn-primary interactive">
-              View Work <FaExternalLinkAlt className="btn-icon" />
-            </a>
-            <a href="#contact" className="btn-secondary interactive">
-              Contact Me <FaEnvelope className="btn-icon" />
-            </a>
-          </motion.div>
-
-          {hero.tech_stack && hero.tech_stack.length > 0 && (
-            <motion.div variants={VARIANTS.fadeInUp} className="tech-stack-row">
-              <span className="tech-label">Tech Stack:</span>
-              <div className="tech-pills">
-                {hero.tech_stack.map((tech, i) => {
-                  const { Icon, color } = getTechBrand(tech);
-                  return (
-                    <motion.span
-                      key={tech}
-                      className="tech-pill"
-                      initial={{ opacity: 0, y: 18, scale: 0.6 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ delay: 0.9 + i * 0.07, type: 'spring', stiffness: 280, damping: 18 }}
-                      whileHover={{
-                        y: -6,
-                        scale: 1.08,
-                        boxShadow: '0 10px 25px rgba(168, 85, 247, 0.35)',
-                        borderColor: 'rgba(168, 85, 247, 0.8)',
-                        color: '#ffffff'
-                      }}
-                      whileTap={{ scale: 0.95 }}
-                      style={{ cursor: 'default' }}
-                    >
-                      <span className="tech-pill-icon" style={{ color }}>
-                        <Icon />
-                      </span>
-                      {tech}
-                    </motion.span>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-        </motion.div>
-
-        <motion.div
-          className="hero-image-wrapper"
-          initial={{ opacity: 0, x: 100, rotateY: -30 }}
-          animate={{ opacity: 1, x: 0, rotateY: 0 }}
-          transition={{ duration: 1, delay: 0.5 }}
-          variants={VARIANTS.float}
-        >
-          <div className="hero-image-card">
-            <img
-              src={hero.avatar || '/images/developer.png'}
-              alt={hero.name}
-              className="hero-img"
-            />
-            <div className="hero-glow-effect"></div>
-
-            <motion.div
-              className="float-card float-card-1"
-              animate={{ y: [0, -15, 0] }}
-              transition={{ duration: 4, repeat: Infinity, delay: 1 }}
-            >
-              <FaCode /> <span>Clean Code</span>
-            </motion.div>
-            <motion.div
-              className="float-card float-card-2"
-              animate={{ y: [0, 15, 0] }}
-              transition={{ duration: 5, repeat: Infinity, delay: 0.5 }}
-            >
-              <FaRocket /> <span>Fast Performance</span>
-            </motion.div>
-          </div>
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-// ─── About Section ───────────────────────────────────────────────────────────
-const AboutSection = () => {
-  const { data } = usePortfolio();
-  const about = data.about || {};
-
-  return (
-    <section id="about" className="about-section">
-      <div className="container about-container">
-        <motion.div
-          className="about-image-col"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.4 }}
-          variants={VARIANTS.fadeInLeft}
-        >
-          <div className="about-polaroid">
-            <img src={about.image || '/images/me.jpg'} alt={about.title} />
-            <div className="polaroid-caption">
-              {about.caption || 'Working on the Next Big Thing 🚀'}
-            </div>
-          </div>
-          <div className="about-bg-blob"></div>
-        </motion.div>
-
-        <motion.div
-          className="about-text-col"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.4 }}
-          variants={VARIANTS.containerStagger}
-        >
-          <motion.h3 variants={VARIANTS.fadeInUp} className="section-subtitle">
-            {about.subtitle || 'Who I Am'}
-          </motion.h3>
-          <motion.h2 variants={VARIANTS.fadeInUp} className="section-title">
-            {about.title || 'Passionate About Technology & Innovation'}
-          </motion.h2>
-
-          {about.desc_1 && (
-            <motion.p variants={VARIANTS.fadeInUp} className="about-desc">
-              {about.desc_1}
-            </motion.p>
-          )}
-
-          {about.desc_2 && (
-            <motion.p variants={VARIANTS.fadeInUp} className="about-desc">
-              {about.desc_2}
-            </motion.p>
-          )}
-
-          {about.stats && about.stats.length > 0 && (
-            <motion.div variants={VARIANTS.fadeInUp} className="about-stats">
-              {about.stats.map((st, i) => (
-                <div key={st.id || i} className="stat-item">
-                  <span className="stat-number">{st.number}</span>
-                  <span className="stat-label">{st.label}</span>
-                </div>
-              ))}
-            </motion.div>
-          )}
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-// ─── Skills Section ──────────────────────────────────────────────────────────
-const SkillsSection = () => {
-  const { data } = usePortfolio();
-  const skills = data.skills || [];
-
-  return (
-    <section id="skills" className="skills-section">
-      <div className="container">
-        <motion.div
-          className="section-header text-center"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-        >
-          <h2 className="section-title">
-            My Technical <span className="text-primary">Arsenal</span>
-          </h2>
-          <p className="section-lead">The tools and technologies I use to bring ideas to life.</p>
-        </motion.div>
-
-        <motion.div
-          className="skills-grid"
-          variants={VARIANTS.containerStagger}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.1 }}
-        >
-          {skills.map((skill) => (
-            <motion.div
-              key={skill.id}
-              className="skill-card glass-panel interactive"
-              variants={VARIANTS.fadeInUp}
-              whileHover={{
-                y: -10,
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                borderColor: '#a855f7'
-              }}
-            >
-              <div className="skill-icon-wrapper">{getSkillIcon(skill.icon)}</div>
-              <h3 className="skill-title">{skill.title}</h3>
-              <p className="skill-desc">{skill.desc}</p>
-              <div className="skill-bar-container">
-                <div className="skill-level-label">
-                  <span>{skill.category || 'Proficiency'}</span>
-                  <span style={{ color: '#d8b4fe', fontWeight: 600 }}>{skill.level}</span>
-                </div>
-                <div className="skill-bar-bg">
-                  <motion.div
-                    className="skill-bar-fill"
-                    initial={{ width: 0 }}
-                    whileInView={{ width: skill.level }}
-                    transition={{ duration: 1.5, ease: 'easeOut' }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-// ─── Project Modal ────────────────────────────────────────────────────────────
-const ProjectModal = ({ project, onClose }) => {
-  const [activeImg, setActiveImg] = useState(0);
-
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKey);
+    const node = dialog.current;
+    const previous = document.activeElement;
+    const oldOverflow = document.body.style.overflow;
+    node.showModal();
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = '';
+      if (node.open) node.close();
+      document.body.style.overflow = oldOverflow;
+      previous?.focus();
     };
-  }, [onClose]);
-
-  const images = Array.isArray(project.images) && project.images.length > 0 ? project.images : ['/images/image.png'];
-  const hasLink = project.link && project.link !== '#';
-  const hasRepo = project.repo && project.repo !== '#' && project.repo !== '';
-
-  return (
-    <motion.div
-      className="modal-backdrop"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-      onClick={onClose}
-    >
-      <motion.div
-        className="modal-panel"
-        initial={{ opacity: 0, scale: 0.75, y: 60, rotateX: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
-        exit={{ opacity: 0, scale: 0.8, y: 40 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <motion.button
-          className="modal-close modal-close-red"
-          onClick={onClose}
-          whileHover={{ rotate: 90, scale: 1.15 }}
-          whileTap={{ scale: 0.9 }}
-        >
-          <span className="modal-close-x">✕</span>
-        </motion.button>
-
-        <div className="modal-image-wrap">
-          <AnimatePresence mode="wait">
-            <motion.img
-              key={activeImg}
-              src={images[activeImg] || images[0]}
-              alt={project.title}
-              className="modal-main-img"
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -30 }}
-              transition={{ duration: 0.35, ease: 'easeInOut' }}
-            />
-          </AnimatePresence>
-
-          {images.length > 1 && (
-            <div className="modal-img-dots">
-              {images.map((_, i) => (
-                <motion.button
-                  key={i}
-                  className={`modal-dot${i === activeImg ? ' active' : ''}`}
-                  onClick={() => setActiveImg(i)}
-                  whileHover={{ scale: 1.4 }}
-                  whileTap={{ scale: 0.9 }}
-                />
-              ))}
-            </div>
-          )}
-          <div className="modal-img-shine" />
-        </div>
-
-        <div className="modal-body">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.4 }}
-          >
-            <div className="modal-meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span className="modal-date">{project.date}</span>
-                {project.status === 'ongoing' ? (
-                  <span className="badge-ongoing" style={{ fontSize: '0.72rem' }}>
-                    <FaBolt /> Ongoing Project
-                  </span>
-                ) : (
-                  <span className="badge-completed" style={{ fontSize: '0.72rem' }}>
-                    <FaCheckCircle /> Completed
-                  </span>
-                )}
-                {project.isPinned && (
-                  <span className="badge-pinned" style={{ fontSize: '0.72rem' }}>
-                    📌 Pinned
-                  </span>
-                )}
-              </div>
-
-              {project.tags && (
-                <div className="modal-tags">
-                  {project.tags.map((tag) => (
-                    <span key={tag} className="modal-tag">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <h2 className="modal-title">{project.title}</h2>
-            <p className="modal-desc">{project.desc}</p>
-
-            <div className="modal-actions">
-              {hasRepo && (
-                <motion.a
-                  href={project.repo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="modal-btn modal-btn-github"
-                  whileHover={{ scale: 1.05, y: -3 }}
-                  whileTap={{ scale: 0.96 }}
-                >
-                  <FaGithub className="modal-btn-icon" />
-                  View on GitHub
-                </motion.a>
-              )}
-              {hasLink && (
-                <motion.a
-                  href={project.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="modal-btn modal-btn-live"
-                  whileHover={{ scale: 1.05, y: -3 }}
-                  whileTap={{ scale: 0.96 }}
-                >
-                  <FaExternalLinkAlt className="modal-btn-icon" />
-                  Live Site
-                </motion.a>
-              )}
-              {!hasRepo && !hasLink && (
-                <span className="modal-btn-disabled">No external links</span>
-              )}
-            </div>
-          </motion.div>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-};
-
-// ─── Project Card ─────────────────────────────────────────────────────────────
-const ProjectCard = ({ project, index, onOpen }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const images = Array.isArray(project.images) && project.images.length > 0 ? project.images : ['/images/image.png'];
-  const currentImageIndex = isHovered && images.length > 1 ? 1 : 0;
-
-  return (
-    <motion.div
-      className="project-card"
-      initial={{ opacity: 0, scale: 0.9 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      viewport={{ once: true }}
-      whileHover={{ y: -12, boxShadow: '0 25px 60px rgba(168,85,247,0.28)' }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onClick={() => onOpen(project)}
-      style={{ cursor: 'pointer', position: 'relative' }}
-    >
-      {/* Dynamic Project Card Badges (Ongoing & Pinned) */}
-      <div className="project-card-badges">
-        {project.status === 'ongoing' && (
-          <span className="portfolio-ongoing-badge" title="Project is currently in progress">
-            <FaBolt /> Ongoing
-          </span>
-        )}
-        {project.isPinned && (
-          <span className="portfolio-pinned-badge" title="Pinned Highlight">
-            <FaThumbtack /> Pinned
-          </span>
-        )}
+  }, []);
+  return <dialog ref={dialog} className="studio-dialog" aria-labelledby="studio-dialog-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="studio-dialog-inner">
+      <div className="studio-dialog-top"><span className="studio-kicker">{PROJECT_TYPES[project.id] || 'Project details'}</span><button autoFocus type="button" className="studio-icon-button" aria-label="Close project" onClick={onClose}><FiX /></button></div>
+      <h2 id="studio-dialog-title">{project.title}</h2>
+      <div className="studio-dialog-meta"><span>{project.date}</span><span>{project.status === 'ongoing' ? 'In progress' : 'Completed'}</span></div>
+      {images.length > 0 && <div className="studio-gallery">
+        <img src={images[index]} alt={project.title + ' screenshot ' + (index + 1)} />
+        {images.length > 1 && <div className="studio-gallery-controls">
+          <button type="button" onClick={() => setIndex((index + images.length - 1) % images.length)} aria-label="Previous screenshot">←</button>
+          <span aria-live="polite">{index + 1} / {images.length}</span>
+          <button type="button" onClick={() => setIndex((index + 1) % images.length)} aria-label="Next screenshot">→</button>
+        </div>}
+      </div>}
+      <p className="studio-dialog-description">{project.desc}</p>
+      <div className="studio-tag-list">{(project.tags || []).map(tag => <span key={tag}>{tag}</span>)}</div>
+      <div className="studio-dialog-links">
+        {safeLink(project.link) && <a className="studio-button" href={project.link} target="_blank" rel="noreferrer">Visit website <Arrow /></a>}
+        {safeLink(project.repo) && <a className="studio-outline-button" href={project.repo} target="_blank" rel="noreferrer">Source code <Arrow /></a>}
       </div>
+    </div>
+  </dialog>;
+}
 
-      <div className="project-image-container">
-        <AnimatePresence>
-          <motion.img
-            key={images[currentImageIndex]}
-            src={images[currentImageIndex]}
-            alt={project.title}
-            className="project-img"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, position: 'absolute' }}
-            transition={{ duration: 0.5, ease: 'easeInOut' }}
-            style={{ top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        </AnimatePresence>
-        <div className="project-overlay">
-          <motion.div
-            className="project-click-hint"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={isHovered ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-            transition={{ duration: 0.25 }}
-          >
-            <span>Click to Explore</span>
-          </motion.div>
-        </div>
-      </div>
-
-      <div className="project-content">
-        <div className="project-meta">
-          <span className="project-date">{project.date}</span>
-          <div className="project-tags">
-            {project.tags &&
-              project.tags.slice(0, 3).map((tag) => (
-                <span key={tag} className="tiny-tag">
-                  #{tag}
-                </span>
-              ))}
-          </div>
-        </div>
-        <h3 className="project-title">{project.title}</h3>
-        <p className="project-desc">{project.desc}</p>
-      </div>
-    </motion.div>
-  );
-};
-
-// ─── Projects Section ────────────────────────────────────────────────────────
-const ProjectsSection = () => {
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'pinned' | 'ongoing' | 'completed'
-  const { data } = usePortfolio();
-  const projects = data.projects || [];
-
-  const pinnedCount = projects.filter((p) => p.isPinned).length;
-  const ongoingCount = projects.filter((p) => p.status === 'ongoing').length;
-  const completedCount = projects.filter((p) => p.status === 'completed').length;
-
-  const filteredProjects = projects.filter((p) => {
-    if (activeTab === 'pinned') return !!p.isPinned;
-    if (activeTab === 'ongoing') return p.status === 'ongoing';
-    if (activeTab === 'completed') return p.status === 'completed';
-    return true;
-  });
-
-  return (
-    <section id="projects" className="projects-section">
-      <div className="container">
-        <motion.div
-          className="section-header"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-        >
-          <h2 className="section-title">
-            Featured <span className="text-secondary">Projects</span>
-          </h2>
-          <p className="section-lead" style={{ textAlign: 'center', marginTop: '0.4rem', color: '#94a3b8' }}>
-            Showcasing production apps, ongoing systems, and client solutions.
-          </p>
-        </motion.div>
-
-        {/* Filter Navigation Tabs */}
-        <div className="project-filter-tabs">
-          <button
-            type="button"
-            className={`project-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-            onClick={() => setActiveTab('all')}
-          >
-            All Work ({projects.length})
-          </button>
-          {pinnedCount > 0 && (
-            <button
-              type="button"
-              className={`project-tab-btn ${activeTab === 'pinned' ? 'active' : ''}`}
-              onClick={() => setActiveTab('pinned')}
-            >
-              📌 Pinned Highlights ({pinnedCount})
-            </button>
-          )}
-          {ongoingCount > 0 && (
-            <button
-              type="button"
-              className={`project-tab-btn ${activeTab === 'ongoing' ? 'active' : ''}`}
-              onClick={() => setActiveTab('ongoing')}
-            >
-              ⚡ Ongoing Builds ({ongoingCount})
-            </button>
-          )}
-          <button
-            type="button"
-            className={`project-tab-btn ${activeTab === 'completed' ? 'active' : ''}`}
-            onClick={() => setActiveTab('completed')}
-          >
-            ✅ Completed ({completedCount})
-          </button>
-        </div>
-
-        <div className="projects-grid">
-          {filteredProjects.map((project, index) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              index={index}
-              onOpen={setSelectedProject}
-            />
-          ))}
-        </div>
-      </div>
-
-      <AnimatePresence>
-        {selectedProject && (
-          <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-        )}
-      </AnimatePresence>
-    </section>
-  );
-};
-
-// ─── Certificates Section ────────────────────────────────────────────────────
-const CertificatesSection = () => {
-  const { data } = usePortfolio();
-  const certificates = data.certificates || [];
-
-  return (
-    <section id="certificates" className="certificates-section">
-      <div className="container">
-        <motion.div
-          className="section-header text-center"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-        >
-          <h3 className="section-subtitle">Credentials</h3>
-          <h2 className="section-title">
-            My <span className="text-primary">Certificates</span>
-          </h2>
-          <p className="section-lead">Verified certifications in software development and computer science.</p>
-        </motion.div>
-
-        <motion.div
-          className="certs-grid"
-          variants={VARIANTS.containerStagger}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.1 }}
-        >
-          {certificates.map((cert) => {
-            const isImageBadge =
-              cert.badge &&
-              (cert.badge.startsWith('/') ||
-                cert.badge.startsWith('data:') ||
-                cert.badge.startsWith('http'));
-
-            return (
-              <motion.a
-                key={cert.id}
-                href={cert.credentialUrl && cert.credentialUrl !== '#' ? cert.credentialUrl : undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cert-card glass-panel interactive"
-                variants={VARIANTS.fadeInUp}
-                whileHover={{ y: -8, borderColor: cert.color }}
-                style={{ '--cert-color': cert.color || '#a855f7' }}
-              >
-                <div
-                  className="cert-badge"
-                  style={{ background: `${cert.color || '#a855f7'}22`, color: cert.color || '#a855f7' }}
-                >
-                  {isImageBadge ? (
-                    <img src={cert.badge} alt={cert.issuer} className="cert-badge-img" />
-                  ) : (
-                    <span className="cert-badge-icon">{cert.badge || '🎓'}</span>
-                  )}
-                </div>
-                <div className="cert-body">
-                  <span className="cert-issuer">{cert.issuer}</span>
-                  <h3 className="cert-title">{cert.title}</h3>
-                  <div className="cert-footer">
-                    <span className="cert-date">📅 {cert.date}</span>
-                    <span className="cert-verify">
-                      {cert.credentialUrl && cert.credentialUrl !== '#' ? 'View Credential ↗' : 'Verified'}
-                    </span>
-                  </div>
-                </div>
-                <div
-                  className="cert-glow"
-                  style={{
-                    background: `radial-gradient(circle at 50% 0%, ${cert.color || '#a855f7'}33, transparent 70%)`
-                  }}
-                />
-              </motion.a>
-            );
-          })}
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-// ─── Contact Toast ───────────────────────────────────────────────────────────
-const Toast = ({ toast, onDismiss }) => (
-  <AnimatePresence>
-    {toast && (
-      <motion.div
-        className={`toast toast-${toast.type}`}
-        initial={{ opacity: 0, y: 60, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 60, scale: 0.9 }}
-        transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-      >
-        <span>{toast.type === 'success' ? '✅' : '❌'}</span>
-        <span>{toast.message}</span>
-        <button className="toast-close" onClick={onDismiss}>
-          ×
+function Work({ projects }) {
+  const [filter, setFilter] = useState('all');
+  const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const filtered = filterProjects(projects, filter);
+  const visible = expanded || filter !== 'all' ? filtered : filtered.slice(0, 4);
+  return <section id="projects" className="studio-shell studio-section studio-work">
+    <div className="studio-section-heading">
+      <div><p className="studio-kicker">The portfolio</p><h2>Selected work<span>.</span></h2></div>
+      <p>A collection of products, websites and systems built independently and in collaboration.</p>
+    </div>
+    <div className="studio-filters" role="group" aria-label="Filter projects">
+      {FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setExpanded(false); }}>{label} <sup>{filterProjects(projects, value).length}</sup></button>)}
+    </div>
+    <div className="studio-project-grid">
+      {visible.map((project, i) => <Reveal key={project.id} className={'studio-work-item item-' + (i % 4)}>
+        <button type="button" className="studio-project-card" onClick={() => setSelected(project)}>
+          <ProjectVisual project={project} eager={i < 2} />
+          <div className="studio-project-caption"><div><h3>{project.title}</h3><p>{PROJECT_TYPES[project.id] || (project.tags || []).slice(0, 2).join(' / ') || 'Digital project'} <span>·</span> {project.status === 'ongoing' ? 'In progress' : 'Completed'}</p></div><span className="studio-card-arrow"><Arrow /></span></div>
         </button>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+      </Reveal>)}
+    </div>
+    {!visible.length && <p className="studio-empty" role="status">No projects in this category.</p>}
+    {filter === 'all' && filtered.length > 4 && <button type="button" className="studio-outline-button studio-all-work" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'Explore all ' + filtered.length + ' projects'} <Arrow down={!expanded} /></button>}
+    {selected && <ProjectDialog key={selected.id} project={selected} onClose={() => setSelected(null)} />}
+  </section>;
+}
 
-// ─── Contact Section ─────────────────────────────────────────────────────────
-const ContactSection = () => {
-  const { data } = usePortfolio();
-  const contact = data.contact || {};
-  const emailjsConfig = contact.emailjs || {
-    serviceId: 'service_beniihq',
-    templateId: 'template_ndkel7c',
-    publicKey: 'tD1XU03PmDdGKFaHO'
-  };
+function Services({ skills, technologies }) {
+  return <section id="skills" className="studio-services">
+    <div className="studio-shell studio-section studio-service-layout">
+      <div><p className="studio-kicker">What we do</p><h2>Built to<br />work better<span>.</span></h2><p className="studio-service-intro">From the interface people see to the systems running behind it. Practical engineering with an eye for design.</p><a href="#contact" className="studio-text-link">Discuss a project <Arrow /></a></div>
+      <div className="studio-service-list">
+        {skills.map(skill => <div key={skill.id} className="studio-service-row"><h3>{skill.title}</h3><p>{skill.desc}</p></div>)}
+        {technologies.length > 0 && <div className="studio-tech"><p className="studio-kicker">Tools & technologies</p><p>{technologies.join('  /  ')}</p></div>}
+      </div>
+    </div>
+  </section>;
+}
 
-  const formRef = useRef(null);
+function About({ data }) {
+  const about = data.about || {};
+  const hero = data.hero || {};
+  const certificates = data.certificates || [];
+  return <section id="about" className="studio-shell studio-section studio-about">
+    <div className="studio-about-picture"><img src={about.image || hero.avatar} alt={hero.name || 'Ganindu Pabasara'} loading="lazy" /><div><strong>{hero.name || 'Ganindu Pabasara'}</strong><span>Developer & independent studio lead</span></div></div>
+    <div className="studio-about-copy"><p className="studio-kicker">Behind the studio</p><h2>Good work starts with curiosity<span>.</span></h2><p>{about.desc_1}</p><p>{about.desc_2}</p>
+      {hero.resumeUrl && <a href={hero.resumeUrl} download={hero.resumeFileName || true} className="studio-text-link">Download developer résumé <Arrow down /></a>}
+      {certificates.length > 0 && <details id="certificates" className="studio-credentials"><summary>Professional credentials <span>+</span></summary><ul>{certificates.map(cert => <li key={cert.id}>{cert.badge && <img src={cert.badge} alt="" loading="lazy" />}<div><strong>{cert.title}</strong><p>{cert.issuer} · {cert.date}</p></div>{safeLink(cert.credentialUrl) && <a href={cert.credentialUrl} target="_blank" rel="noreferrer" aria-label={'Verify ' + cert.title}><Arrow /></a>}</li>)}</ul></details>}
+    </div>
+  </section>;
+}
+
+function Contact({ data }) {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [sending, setSending] = useState(false);
-  const [toast, setToast] = useState(null);
-
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 5000);
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e) => {
+  const [status, setStatus] = useState(null);
+  const submitting = useRef(false);
+  const config = data.contact?.emailjs;
+  async function submit(e) {
     e.preventDefault();
+    if (submitting.current) return;
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
-      showToast('error', 'Please fill in all required fields.');
-      return;
+      setStatus({ error: true, text: 'Please complete your name, email and message.' }); return;
     }
-    setSending(true);
+    if (!config?.serviceId || !config?.templateId || !config?.publicKey) {
+      setStatus({ error: true, text: 'The contact form is currently unavailable. Please use a social link below.' }); return;
+    }
+    submitting.current = true; setSending(true); setStatus(null);
     try {
-      await emailjs.send(
-        emailjsConfig.serviceId,
-        emailjsConfig.templateId,
-        {
-          from_name: form.name,
-          from_email: form.email,
-          subject: form.subject || 'No Subject',
-          message: form.message
-        },
-        emailjsConfig.publicKey
-      );
-      showToast('success', "Message sent! I'll get back to you soon 🚀");
+      await emailjs.send(config.serviceId, config.templateId, { from_name: form.name.trim(), from_email: form.email.trim(), subject: form.subject || 'Project inquiry', message: form.message.trim() }, config.publicKey);
+      setStatus({ error: false, text: 'Thanks for reaching out. Your message has been sent.' });
       setForm({ name: '', email: '', subject: '', message: '' });
-    } catch (err) {
-      console.error('EmailJS error:', err);
-      showToast('error', 'Oops! Something went wrong. Please try again.');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const socials = data.hero?.socials || [];
-
-  return (
-    <section id="contact" className="contact-section">
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
-      <div className="container contact-container-inner">
-        <div className="contact-bg-glow"></div>
-
-        <motion.div
-          className="contact-card glass-panel"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-        >
-          <div className="contact-header">
-            <h2 className="section-title">
-              Let's Start a <span className="text-primary">Conversation</span>
-            </h2>
-            <p>{contact.subheading || 'Have a project in mind or just want to say hi? My inbox is always open.'}</p>
-          </div>
-
-          <form ref={formRef} className="contact-form" onSubmit={handleSubmit} noValidate>
-            <div className="form-row">
-              <div className="input-group">
-                <label htmlFor="contact-name">
-                  Your Name <span className="required">*</span>
-                </label>
-                <input
-                  id="contact-name"
-                  type="text"
-                  name="name"
-                  placeholder="John Doe"
-                  className="interactive"
-                  value={form.name}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-              <div className="input-group">
-                <label htmlFor="contact-email">
-                  Your Email <span className="required">*</span>
-                </label>
-                <input
-                  id="contact-email"
-                  type="email"
-                  name="email"
-                  placeholder="john@example.com"
-                  className="interactive"
-                  value={form.email}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="input-group">
-              <label htmlFor="contact-subject">Subject</label>
-              <input
-                id="contact-subject"
-                type="text"
-                name="subject"
-                placeholder="Project Inquiry"
-                className="interactive"
-                value={form.subject}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div className="input-group">
-              <label htmlFor="contact-message">
-                Message <span className="required">*</span>
-              </label>
-              <textarea
-                id="contact-message"
-                name="message"
-                rows="5"
-                placeholder="Tell me about your project..."
-                className="interactive"
-                value={form.message}
-                onChange={handleChange}
-                required
-              ></textarea>
-            </div>
-
-            <motion.button
-              type="submit"
-              className={`btn-submit interactive${sending ? ' btn-sending' : ''}`}
-              whileHover={sending ? {} : { scale: 1.02 }}
-              whileTap={sending ? {} : { scale: 0.98 }}
-              disabled={sending}
-            >
-              {sending ? (
-                <>
-                  <span className="spinner"></span> Sending...
-                </>
-              ) : (
-                <>
-                  Send Message <FaPaperPlane />
-                </>
-              )}
-            </motion.button>
-          </form>
-
-          {socials.length > 0 && (
-            <div className="contact-socials">
-              <p>Or connect via social media:</p>
-              <div className="social-icons-row">
-                {socials.map((social, i) => {
-                  const Icon = getSocialIcon(social.id);
-                  return (
-                    <a
-                      key={i}
-                      href={social.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="social-icon-link interactive"
-                      title={social.label}
-                    >
-                      <Icon />
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-// ─── Footer ──────────────────────────────────────────────────────────────────
-const Footer = ({ onSecretTrigger }) => {
-  const { data } = usePortfolio();
-  const name = data.hero?.name || 'Ganindu Pabasara Wickramasinghe';
-
-  return (
-    <footer className="footer">
-      <div className="container footer-content">
-        <div className="footer-col">
-          <h3 className="footer-logo">Ganindu.Dev</h3>
-          <p>Building the future, one line of code at a time.</p>
-        </div>
-        <div className="footer-col">
-          <h4>Navigation</h4>
-          <ul>
-            <li>
-              <a href="#home">Home</a>
-            </li>
-            <li>
-              <a href="#about">About</a>
-            </li>
-            <li>
-              <a href="#projects">Projects</a>
-            </li>
-            <li>
-              <a href="#certificates">Certificates</a>
-            </li>
-          </ul>
-        </div>
-        <div className="footer-col">
-          <h4>Engineering</h4>
-          <ul>
-            <li>Full Stack Development</li>
-            <li>IoT & Hardware Integration</li>
-            <li>Scalable Cloud Systems</li>
-          </ul>
-        </div>
-      </div>
-      <div className="footer-bottom">
-        <p
-          onDoubleClick={onSecretTrigger}
-          title=""
-          style={{ userSelect: 'none', cursor: 'default' }}
-        >
-          &copy; {new Date().getFullYear()} {name}. All rights reserved.
-        </p>
-      </div>
-    </footer>
-  );
-};
-
-// ─── Scroll to Top ───────────────────────────────────────────────────────────
-const ScrollToTop = () => {
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const toggleVisibility = () => {
-      if (window.pageYOffset > 500) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
-    };
-    window.addEventListener('scroll', toggleVisibility);
-    return () => window.removeEventListener('scroll', toggleVisibility);
-  }, []);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.div
-          className="scroll-to-top interactive"
-          onClick={scrollToTop}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0 }}
-          whileHover={{ y: -5 }}
-        >
-          <FaArrowUp />
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-};
-
-// ==========================================
-//             MAIN APP COMPONENT
-// ==========================================
+    } catch {
+      setStatus({ error: true, text: 'Your message could not be sent. Please try again or use a social link below.' });
+    } finally { submitting.current = false; setSending(false); }
+  }
+  function change(e) { setForm(prev => ({ ...prev, [e.target.name]: e.target.value })); }
+  return <section id="contact" className="studio-contact">
+    <div className="studio-shell studio-section studio-contact-layout">
+      <div><p className="studio-kicker">Start a conversation</p><h2>Have something<br />in mind<span>?</span></h2><p>Tell us what you're working on, what needs to change, or what you'd like to build from scratch.</p></div>
+      <form className="studio-form" onSubmit={submit}>
+        <div className="studio-form-row"><label>Your name<input required autoComplete="name" name="name" value={form.name} onChange={change} placeholder="Jane Smith" /></label><label>Email address<input required type="email" autoComplete="email" name="email" value={form.email} onChange={change} placeholder="jane@company.com" /></label></div>
+        <label>What are you looking for?<input name="subject" value={form.subject} onChange={change} placeholder="Website, product or software project" /></label>
+        <label>Tell us about your project<textarea required name="message" rows="4" value={form.message} onChange={change} placeholder="A little about your idea, timeline or goals..." /></label>
+        <button className="studio-button" disabled={sending} type="submit">{sending ? 'Sending…' : 'Send inquiry'} <FiArrowRight aria-hidden="true" /></button>
+        {status && <p className={'studio-form-status ' + (status.error ? 'is-error' : '')} role={status.error ? 'alert' : 'status'}>{status.text}</p>}
+      </form>
+    </div>
+  </section>;
+}
 
 function App() {
   const { data, currentView, setCurrentView, isAdminAuthenticated } = usePortfolio();
-  const [loading, setLoading] = useState(true);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001
-  });
-
-  const handleOpenAdmin = () => {
-    if (isAdminAuthenticated || data.adminSettings?.allowAutoLogin) {
-      setCurrentView('admin');
-    } else {
-      setShowAuthModal(true);
-    }
-  };
-
-  // Stealth Global Hotkey Listener: Ctrl + Shift + A OR Alt + A
+  const [authOpen, setAuthOpen] = useState(false);
+  const allowed = isAdminAuthenticated || data.adminSettings?.allowAutoLogin;
+  const openAdmin = useCallback(() => {
+    if (allowed) setCurrentView('admin'); else setAuthOpen(true);
+  }, [allowed, setCurrentView]);
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (
-        (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) ||
-        (e.altKey && (e.key === 'A' || e.key === 'a'))
-      ) {
-        e.preventDefault();
-        handleOpenAdmin();
-      }
+    const onKey = e => {
+      if ((e.ctrlKey && e.shiftKey || e.altKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); openAdmin(); }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAdminAuthenticated, data.adminSettings]);
-
-  // If currently in Admin view, render AdminDashboard or Auth Gate
-  if (currentView === 'admin') {
-    if (isAdminAuthenticated || data.adminSettings?.allowAutoLogin) {
-      return <AdminDashboard />;
-    } else {
-      return (
-        <div className="admin-viewport">
-          <AdminAuthModal isOpen={true} onClose={() => setCurrentView('portfolio')} />
-        </div>
-      );
-    }
-  }
-
-  return (
-    <div className="app-wrapper">
-      <AnimatePresence mode="wait">
-        {loading ? (
-          <SplashScreen key="splash" onComplete={() => setLoading(false)} />
-        ) : (
-          <motion.div
-            key="main-content"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5 }}
-          >
-            <motion.div className="scroll-progress-bar" style={{ scaleX }} />
-
-            <div className="stars-bg"></div>
-            <div className="stars-bg-2"></div>
-            <div className="stars-bg-3"></div>
-
-            <Navbar onOpenAdmin={handleOpenAdmin} />
-
-            <main>
-              <HeroSection />
-              <AboutSection />
-              <SkillsSection />
-              <ProjectsSection />
-              <CertificatesSection />
-              <ContactSection />
-            </main>
-
-            <Footer onSecretTrigger={handleOpenAdmin} />
-            <ScrollToTop />
-
-            {/* Admin Password Modal (only opens on secret triggers) */}
-            <AdminAuthModal
-              isOpen={showAuthModal}
-              onClose={() => setShowAuthModal(false)}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openAdmin]);
+  if (currentView === 'admin') return allowed ? <AdminDashboard /> : <div className="admin-viewport"><AdminAuthModal isOpen onClose={() => setCurrentView('portfolio')} onSuccess={() => {}} /></div>;
+  const projects = data.projects || [];
+  const featured = projects.find(p => p.isPinned && projectImages(p).length) || projects.find(p => projectImages(p).length);
+  const socials = (data.hero?.socials || []).filter(s => safeLink(s.url));
+  return <>
+    <div className="studio">
+      <a className="studio-skip" href="#main-content">Skip to content</a>
+      <Header onOpenAdmin={openAdmin} />
+      <main id="main-content">
+        <section id="home" className="studio-hero studio-shell">
+          <div className="studio-hero-top"><p className="studio-kicker"><span className="studio-dot" /> Independent digital studio</p><span className="studio-location">Based in Sri Lanka · Working online</span></div>
+          <div className="studio-hero-heading"><h1>Thoughtful design.<br /> <em>Solid engineering.</em></h1><div className="studio-hero-aside"><p>Digital products, websites and business systems — built to make complex ideas feel simple.</p><a className="studio-button" href="#contact">Start a project <Arrow /></a></div></div>
+          {featured && <a href="#projects" className="studio-feature"><div className="studio-feature-side"><span className="studio-kicker">From the portfolio</span><strong>{featured.title}</strong><span className="studio-feature-type">{PROJECT_TYPES[featured.id] || 'Digital product'}</span><span className="studio-feature-link">Explore our work <Arrow down /></span></div><ProjectVisual project={featured} eager /></a>}
+        </section>
+        <Work projects={projects} />
+        <Services skills={data.skills || []} technologies={data.hero?.tech_stack || []} />
+        <About data={data} />
+        <Contact data={data} />
+      </main>
+      <footer className="studio-footer"><div className="studio-shell"><div className="studio-footer-top"><a href="#home" className="studio-brand" aria-label="Ganindu Studio home">ganindu<span>.</span><small>studio</small></a><div className="studio-socials">{socials.map(s => <a key={s.id} href={s.url} target="_blank" rel="noreferrer">{s.label} <Arrow /></a>)}</div><a href="#home" className="studio-text-link">Back to top ↑</a></div><div className="studio-footer-bottom"><span onDoubleClick={openAdmin}>© {new Date().getFullYear()} {data.hero?.name || 'Ganindu Studio'}</span><span>Design & development · Sri Lanka</span></div></div></footer>
     </div>
-  );
+    {authOpen && <AdminAuthModal isOpen onClose={() => setAuthOpen(false)} />}
+  </>;
 }
 
 export default App;

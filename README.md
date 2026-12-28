@@ -1,22 +1,32 @@
-#  Ganindu Portfolio
+# Ganindu Studio
 
-This is my personal portfolio website built using **React** and **Vite**.  
-It showcases my skills, projects, and contact information.
+An independent digital studio portfolio built with React, Vite, Framer Motion, React Icons and EmailJS. The startup name and visual identity are a proposed direction, pending the owner's review; the website uses the existing portfolio's genuine project descriptions, personal profile and screenshots.
 
-##  Live Preview
-(Add your deployed link here if available)
+## Development
 
-##  Built With
+```sh
+npm ci
+npm run dev
+npm run build
+node --test tests/studio.test.mjs
+```
 
-- React
-- Vite
-- JavaScript
-- CSS
+The public site reads from the existing PortfolioContext, so project ordering, featured/status filters, galleries, skills, profile details, certificates, social links and EmailJS configuration continue to use the owner's existing data and local admin tools. Project details are accessible via a native modal dialog. Projects without supplied media use a typographic treatment, not unrelated mockups.
 
-##  How to Run Locally
+## Design research and decisions
 
-Clone the repository:
+- [Studio Freight](https://www.landing.love/sites/studiofreight/) — confident type scale, minimal chrome, project-first presentation.
+- [Locomotive](https://news.abstractfonts.com/fontsinuse/locomotive-portfolio-website-visual-identity) — combining editorial and utilitarian typography to create identity.
+- [Premium agency design comparison](https://locomotive.ca/en/blog/top-web-design-agencies-premium-creative) — clarity about service scope and how work is presented.
 
-```bash
-git clone https://github.com/Ganindu-ui/ganindu-portfolio.git
-cd ganindu-portfolio
+The original visual system uses warm paper, forest green, restrained serif contrast, thin rules, asymmetrical work columns and the actual project images. No reference site's identity or layouts have been copied. No fabricated clients, metrics, testimonials or team members have been introduced.
+
+## Verification
+
+The new public code has focused Node tests covering project filters, ordering, missing images and external links. Run targeted lint with `npx eslint src/App.jsx src/utils/studio.js src/components/admin/AdminAuthModal.jsx`. The production build retains the original dependencies. The existing project-wide lint errors in other admin/context/Vite files are outside this redesign.
+
+## Important deployment notes
+
+- EmailJS configuration is unchanged. Verify the actual production email delivery and approved domain before release.
+- The inherited admin dashboard is a local editing tool, not a secure server-authenticated CMS. Its client-side PIN and Vite file-writing endpoints are not production access controls. Do not expose the Vite development server publicly. Migrate to server-side authentication and a protected CMS before using it for shared or sensitive production data.
+- Startup messaging and brand name are proposed, not a registered company identity. Review the project credits and permissions for public screenshots, external links and the downloadable CV before launch.
