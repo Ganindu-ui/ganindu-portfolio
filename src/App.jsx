@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import { AnimatePresence, MotionConfig, motion as Motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, useInView } from 'framer-motion';
-import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiMenu, FiX, FiPlus, FiMinus, FiGlobe } from 'react-icons/fi';
+import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiCompass, FiCpu, FiGlobe, FiLayers, FiMenu, FiMinus, FiPlus, FiX } from 'react-icons/fi';
 import { usePortfolio } from './context/PortfolioContext';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminAuthModal } from './components/admin/AdminAuthModal';
@@ -823,10 +823,136 @@ function Services({ skills, technologies }) {
   </section>;
 }
 
+const STUDIO_PILLARS = [
+  { label: 'End-to-End', detail: 'Strategy, visual direction & full-stack engineering under one roof.' },
+  { label: 'Sri Lanka · Global', detail: 'Independent studio partnering with founders and teams worldwide.' },
+  { label: 'Built to Last', detail: 'Clean architecture, fast interfaces and measurable real-world utility.' },
+];
+
+const STUDIO_PROCESS = [
+  {
+    step: '01',
+    phase: 'Strategy',
+    title: 'Discover',
+    desc: 'Understand the business, users and real problem before writing a single line of code.',
+    deliverables: ['Product Scope', 'User Flows', 'Architecture'],
+    icon: <FiCompass />,
+  },
+  {
+    step: '02',
+    phase: 'Craft',
+    title: 'Design',
+    desc: 'Shape the interface, visual language and kinetic motion so every interaction feels intentional.',
+    deliverables: ['Visual Direction', 'Design System', 'Prototyping'],
+    icon: <FiLayers />,
+  },
+  {
+    step: '03',
+    phase: 'Engineering',
+    title: 'Build',
+    desc: 'Develop, test and ship resilient production software engineered for speed and scale.',
+    deliverables: ['Full-Stack Dev', 'Testing & QA', 'Deployment'],
+    icon: <FiCpu />,
+  },
+];
+
 function About() {
-  return <section id="about" className="studio-shell studio-section studio-company">
-    <div className="studio-company-intro"><div><Reveal as="p" className="studio-kicker" distance={14}>About the studio</Reveal><SectionTitle first="Good ideas." italic="Built properly." /></div><Reveal className="studio-company-description" delay={.12} distance={24}><p>GTL Labs is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p><p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p><a href="#contact" className="studio-text-link">Work with the studio <Arrow /></a></Reveal></div>
-    <div className="studio-company-process"><ScrollRule className="studio-process-rule" />{[['Discover','Understand the business, users and real problem.'],['Design','Shape the experience, architecture and visual direction.'],['Build','Develop, test and refine a solution that works.']].map(([title,desc],i)=><Reveal key={title} delay={i*.15} distance={44} className="studio-process-card"><span className="studio-kicker">0{i+1} / Our approach</span><h3>{title}<Arrow /></h3><p>{desc}</p></Reveal>)}</div>
+  const sectionRef = useRef(null);
+  const reduced = useReducedMotion();
+  const [activeStep, setActiveStep] = useState(0);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start end', 'end start'] });
+  const glowY = useTransform(scrollYProgress, [0, 1], ['18%', '-18%']);
+
+  return <section id="about" ref={sectionRef} className="studio-about-showcase">
+    <div className="studio-about-backdrop" aria-hidden="true">
+      <div className="studio-about-grid-bg" />
+      <Motion.div className="studio-about-glow" style={reduced ? {} : { y: glowY }} />
+    </div>
+
+    <div className="studio-shell studio-section studio-about-inner">
+      <div className="studio-about-top">
+        <div className="studio-about-heading">
+          <Reveal as="p" className="studio-kicker" distance={14}>
+            <span className="studio-dot" aria-hidden="true" /> About GTL Labs
+          </Reveal>
+          <SectionTitle first="Good ideas." italic="Built properly." />
+          <Reveal className="studio-about-pillars" delay={.15} distance={24}>
+            {STUDIO_PILLARS.map((pillar) => (
+              <div key={pillar.label} className="studio-about-pillar">
+                <strong>{pillar.label}</strong>
+                <span>{pillar.detail}</span>
+              </div>
+            ))}
+          </Reveal>
+        </div>
+
+        <Reveal className="studio-about-card" delay={.12} distance={28}>
+          <div className="studio-about-card-head">
+            <div className="studio-about-lockup">
+              <span className="studio-about-mark" aria-hidden="true"><BrandMarkIcon /></span>
+              <div>
+                <strong>GTL Labs</strong>
+                <span>Independent Digital Studio</span>
+              </div>
+            </div>
+            <span className="studio-about-status"><i aria-hidden="true" /> Available</span>
+          </div>
+
+          <div className="studio-about-copy-body">
+            <p>GTL Labs is an independent digital design and engineering studio based in Sri Lanka, working across web experiences, software products and intelligent systems.</p>
+            <p>We bring creative thinking and practical engineering together, from defining a problem to building the solution. Our approach is collaborative, thoughtful and focused on making technology genuinely useful.</p>
+          </div>
+
+          <div className="studio-about-focus" aria-hidden="true">
+            <span>Web Experiences</span>
+            <span>Software Products</span>
+            <span>Intelligent Systems</span>
+          </div>
+
+          <div className="studio-about-card-foot">
+            <a href="#contact" className="studio-about-cta">Work with GTL Labs <Arrow /></a>
+            <span className="studio-about-loc"><FiGlobe aria-hidden="true" /> Sri Lanka / Worldwide</span>
+          </div>
+        </Reveal>
+      </div>
+
+      <div className="studio-about-process-wrap">
+        <div className="studio-about-process-head">
+          <p className="studio-kicker">How we work</p>
+          <span className="studio-about-process-note">03 Phases · Concept to Production</span>
+        </div>
+        <div className="studio-about-process">
+          <ScrollRule className="studio-about-rule" />
+          {STUDIO_PROCESS.map(({ step, phase, title, desc, deliverables, icon }, i) => {
+            const isActive = activeStep === i;
+            return <Reveal key={title} delay={i * .12} distance={36} className="studio-about-step-wrap">
+              <article
+                className={'studio-about-step' + (isActive ? ' is-active' : '')}
+                onMouseEnter={() => setActiveStep(i)}
+                onFocus={() => setActiveStep(i)}
+                tabIndex={0}
+              >
+                <span className="studio-about-watermark" aria-hidden="true">{step}</span>
+                <div className="studio-about-step-top">
+                  <div className="studio-about-step-meta">
+                    <span className="studio-about-step-num">{step}</span>
+                    <span className="studio-about-step-phase">{phase}</span>
+                  </div>
+                  <span className="studio-about-step-icon" aria-hidden="true">{icon}</span>
+                </div>
+                <div className="studio-about-step-body">
+                  <h3>{title} <Arrow /></h3>
+                  <p>{desc}</p>
+                </div>
+                <div className="studio-about-step-tags">
+                  {deliverables.map((item) => <span key={item}>{item}</span>)}
+                </div>
+              </article>
+            </Reveal>;
+          })}
+        </div>
+      </div>
+    </div>
   </section>;
 }
 
