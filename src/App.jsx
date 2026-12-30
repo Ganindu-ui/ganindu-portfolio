@@ -422,22 +422,19 @@ function Header({ onOpenAdmin }) {
   </header>;
 }
 
-function ProjectVisual({ project, index = 0, eager = false }) {
+function ProjectVisual({ project, eager = false }) {
   const images = projectImages(project);
-  const visual = useRef(null);
-  const drift = useScrollDrift(visual, ['14px', '0px', '-14px']);
-  const num = String(index + 1).padStart(2, '0');
-  return <Motion.div ref={visual} style={{ '--project-drift': drift }} className={'studio-project-visual ' + (images.length ? 'has-image' : 'no-image')}>
-    {images.length ? <div className="studio-project-frame"><img src={images[0]} alt={project.title + ' interface'} loading={eager ? 'eager' : 'lazy'} decoding="async" /></div> :
-      <div className="studio-text-art"><span>{PROJECT_TYPES[project.id] || 'Digital project'}</span><strong>{project.title}</strong><span>{(project.tags || []).slice(0, 3).join(' / ')}</span></div>}
-    <div className="studio-project-badges" aria-hidden="true">
-      <span className="studio-project-num">{num}</span>
-      <span className={'studio-project-status ' + (project.status === 'ongoing' ? 'is-live' : '')}>
-        {project.status === 'ongoing' && <i />}
-        {project.isPinned ? 'Featured' : project.status === 'ongoing' ? 'In progress' : 'Completed'}
-      </span>
-    </div>
-  </Motion.div>;
+  return <div className={'studio-bento-media ' + (images.length ? 'has-image' : 'no-image')}>
+    {images.length ? (
+      <img src={images[0]} alt={project.title + ' interface'} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    ) : (
+      <div className="studio-text-art">
+        <span>{PROJECT_TYPES[project.id] || 'Digital project'}</span>
+        <strong>{project.title}</strong>
+        <span>{(project.tags || []).slice(0, 3).join(' / ')}</span>
+      </div>
+    )}
+  </div>;
 }
 
 function publicDescription(project) {
@@ -460,27 +457,119 @@ function ProjectDialog({ project, onClose }) {
       previous?.focus();
     };
   }, []);
-  return <dialog ref={dialog} className="studio-dialog" aria-labelledby="studio-dialog-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <Motion.div className="studio-dialog-inner" initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35, ease }}>
-      <div className="studio-dialog-top"><span className="studio-kicker">{PROJECT_TYPES[project.id] || 'Project details'}</span><button autoFocus type="button" className="studio-icon-button" aria-label="Close project" onClick={onClose}><FiX /></button></div>
-      <h2 id="studio-dialog-title">{project.title}</h2>
-      <div className="studio-dialog-meta"><span>{project.date}</span><span>{project.status === 'ongoing' ? 'In progress' : 'Completed'}</span></div>
+  return <dialog ref={dialog} className="studio-dialog studio-dialog-dark" aria-labelledby="studio-dialog-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <Motion.div className="studio-dialog-inner" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .35, ease }}>
+      <div className="studio-dialog-top">
+        <div className="studio-dialog-eyebrow">
+          <span className="studio-kicker">{PROJECT_TYPES[project.id] || 'Case study'}</span>
+          <span className={'studio-project-status ' + (project.status === 'ongoing' ? 'is-live' : '')}>
+            {project.status === 'ongoing' && <i />}
+            {project.status === 'ongoing' ? 'In progress' : 'Completed'}
+          </span>
+        </div>
+        <button autoFocus type="button" className="studio-icon-button" aria-label="Close project" onClick={onClose}><FiX /></button>
+      </div>
+      <div className="studio-dialog-head">
+        <h2 id="studio-dialog-title">{project.title}</h2>
+        <span className="studio-dialog-date">{project.date}</span>
+      </div>
       {images.length > 0 && <div className="studio-gallery">
-        <AnimatePresence mode="wait" initial={false}><Motion.img key={images[index]} src={images[index]} alt={project.title + ' screenshot ' + (index + 1)} initial={{opacity:0,x:12}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-12}} transition={{duration:.18}} /></AnimatePresence>
+        <div className="studio-gallery-stage">
+          <AnimatePresence mode="wait" initial={false}>
+            <Motion.img key={images[index]} src={images[index]} alt={project.title + ' screenshot ' + (index + 1)} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: .2 }} />
+          </AnimatePresence>
+        </div>
         {images.length > 1 && <div className="studio-gallery-controls">
           <button type="button" onClick={() => setIndex((index + images.length - 1) % images.length)} aria-label="Previous screenshot">←</button>
-          <span aria-live="polite">{index + 1} / {images.length}</span>
+          <div className="studio-gallery-dots" aria-live="polite">
+            {images.map((_, i) => <button key={i} type="button" className={i === index ? 'is-active' : ''} aria-label={`Screenshot ${i + 1}`} onClick={() => setIndex(i)} />)}
+          </div>
           <button type="button" onClick={() => setIndex((index + 1) % images.length)} aria-label="Next screenshot">→</button>
         </div>}
       </div>}
       <p className="studio-dialog-description">{publicDescription(project)}</p>
       <div className="studio-tag-list">{(project.tags || []).map(tag => <span key={tag}>{tag}</span>)}</div>
       <div className="studio-dialog-links">
-        {safeLink(project.link) && <a className="studio-button" href={project.link} target="_blank" rel="noreferrer">Visit website <Arrow /></a>}
+        {safeLink(project.link) && <a className="studio-button" href={project.link} target="_blank" rel="noreferrer">Visit live site <Arrow /></a>}
         {safeLink(project.repo) && <a className="studio-outline-button" href={project.repo} target="_blank" rel="noreferrer">Source code <Arrow /></a>}
       </div>
     </Motion.div>
   </dialog>;
+}
+
+function ProjectCard({ project, index, variant = 'grid', reversed = false, eager = false, onSelect }) {
+  const num = String(index + 1).padStart(2, '0');
+  const type = PROJECT_TYPES[project.id] || 'Digital project';
+  const statusLabel = project.isPinned ? 'Featured' : project.status === 'ongoing' ? 'In progress' : 'Completed';
+  const summary = publicDescription(project);
+  const hasLiveLink = safeLink(project.link);
+
+  if (variant === 'spotlight') {
+    return <button type="button" className={'studio-spotlight-card' + (reversed ? ' is-reversed' : '')} onClick={() => onSelect(project)}>
+      <div className="studio-spotlight-visual">
+        <ProjectVisual project={project} eager={eager} />
+        <div className="studio-bento-top" aria-hidden="true">
+          <span className="studio-bento-index">{num}</span>
+          <span className={'studio-project-status ' + (project.status === 'ongoing' ? 'is-live' : '')}>
+            {project.status === 'ongoing' && <i />}
+            {statusLabel}
+          </span>
+        </div>
+      </div>
+      <div className="studio-spotlight-panel">
+        <div className="studio-spotlight-copy">
+          <div className="studio-spotlight-kicker">
+            <span>{type}</span>
+            <em aria-hidden="true">·</em>
+            <span>{project.date}</span>
+          </div>
+          <h3>{project.title}</h3>
+          <p className="studio-spotlight-excerpt">{summary}</p>
+          {project.tags?.length > 0 && (
+            <div className="studio-bento-tags" aria-hidden="true">
+              {project.tags.slice(0, 4).map((tag) => <span key={tag}>{tag}</span>)}
+              {project.tags.length > 4 && <span className="is-more">+{project.tags.length - 4}</span>}
+            </div>
+          )}
+        </div>
+        <div className="studio-spotlight-footer">
+          <span className="studio-spotlight-cta">Explore case study <Arrow /></span>
+          {hasLiveLink && <span className="studio-live-hint"><i aria-hidden="true" /> Live</span>}
+        </div>
+      </div>
+    </button>;
+  }
+
+  return <button type="button" className="studio-bento-card" onClick={() => onSelect(project)}>
+    <ProjectVisual project={project} eager={eager} />
+    <div className="studio-bento-scrim" aria-hidden="true" />
+    <div className="studio-bento-top" aria-hidden="true">
+      <div className="studio-bento-top-left">
+        <span className="studio-bento-index">{num}</span>
+        <span className="studio-bento-cat">{type}</span>
+      </div>
+      <span className={'studio-project-status ' + (project.status === 'ongoing' ? 'is-live' : '')}>
+        {project.status === 'ongoing' && <i />}
+        {statusLabel}
+      </span>
+    </div>
+    <div className="studio-bento-dock">
+      <div className="studio-bento-head">
+        <div>
+          <span className="studio-bento-date">{project.date}{hasLiveLink ? ' · Live' : ''}</span>
+          <h3>{project.title}</h3>
+        </div>
+        <span className="studio-bento-arrow" aria-hidden="true"><Arrow /></span>
+      </div>
+      <p className="studio-bento-summary">{summary}</p>
+      {project.tags?.length > 0 && (
+        <div className="studio-bento-tags" aria-hidden="true">
+          {project.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
+          {project.tags.length > 3 && <span className="is-more">+{project.tags.length - 3}</span>}
+        </div>
+      )}
+    </div>
+  </button>;
 }
 
 function Work({ projects }) {
@@ -489,49 +578,79 @@ function Work({ projects }) {
   const [selected, setSelected] = useState(null);
   const reduced = useReducedMotion();
   const filtered = filterProjects(projects, filter);
-  const visible = expanded || filter !== 'all' ? filtered : filtered.slice(0, 4);
-  return <section id="projects" className="studio-shell studio-section studio-work">
-    <div className="studio-section-heading">
-      <Reveal><p className="studio-kicker">Selected projects</p><h2>Work that<br />makes sense<span>.</span></h2></Reveal>
-      <Reveal as="p" delay={.12} distance={20}>A curated collection of digital products, web platforms and intelligent systems engineered by GTL Labs.</Reveal>
+  const visible = expanded || filter !== 'all' ? filtered : filtered.slice(0, 5);
+
+  const hasTopSpotlight = visible.length !== 2 && visible.length > 0;
+  const hasBottomSpotlight = hasTopSpotlight && visible.length > 2 && (visible.length - 1) % 2 === 1;
+
+  return <section id="projects" className="studio-work-showcase">
+    <div className="studio-work-backdrop" aria-hidden="true">
+      <div className="studio-work-dots" />
+      <div className="studio-work-glow" />
     </div>
-    <div className="studio-filters" role="group" aria-label="Filter projects">
-      {FILTERS.map(([value, label]) => {
-        const active = filter === value;
-        return <button type="button" key={value} aria-pressed={active} onClick={() => { setFilter(value); setExpanded(false); }}>
-          {active && !reduced && <Motion.span layoutId="work-filter-pill" className="studio-filter-pill" transition={{ type: 'spring', stiffness: 380, damping: 30 }} aria-hidden="true" />}
-          <span className="studio-filter-label">{label} <sup>{filterProjects(projects, value).length}</sup></span>
-        </button>;
-      })}
+    <div className="studio-shell studio-section studio-work-inner">
+      <div className="studio-work-header">
+        <div className="studio-work-title-block">
+          <Reveal as="p" className="studio-kicker" distance={14}>
+            <span className="studio-dot" aria-hidden="true" /> Selected works
+          </Reveal>
+          <SectionTitle first="Work that" italic="makes sense." />
+        </div>
+        <Reveal className="studio-work-aside" delay={.1} distance={20}>
+          <p>Products, platforms and intelligent systems designed and engineered by GTL Labs.</p>
+          <div className="studio-work-stat">
+            <strong>{String(projects.length).padStart(2, '0')}</strong>
+            <span>Shipped &amp; active builds</span>
+          </div>
+        </Reveal>
+      </div>
+
+      <div className="studio-work-toolbar">
+        <div className="studio-filters studio-work-filters" role="group" aria-label="Filter projects">
+          {FILTERS.map(([value, label]) => {
+            const active = filter === value;
+            return <button type="button" key={value} aria-pressed={active} onClick={() => { setFilter(value); setExpanded(false); }}>
+              {active && <Motion.span layoutId={reduced ? undefined : 'work-filter-pill'} className="studio-filter-pill" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }} aria-hidden="true" />}
+              <span className="studio-filter-label">{label} <sup>{filterProjects(projects, value).length}</sup></span>
+            </button>;
+          })}
+        </div>
+        <span className="studio-work-count" aria-live="polite">
+          Showing {visible.length} of {filtered.length}
+        </span>
+      </div>
+
+      <Motion.div key={filter} className="studio-work-bento" initial={reduced ? false : { opacity: 0.4, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .3, ease }}>
+        {visible.map((project, i) => {
+          const isTopSpot = hasTopSpotlight && i === 0;
+          const isBotSpot = hasBottomSpotlight && i === visible.length - 1;
+          const isSpot = isTopSpot || isBotSpot;
+          return <div key={project.id} className={'studio-bento-slot' + (isSpot ? ' is-full' : '')}>
+            <Reveal delay={Math.min(i, 4) * .07} distance={36}>
+              <ProjectCard
+                project={project}
+                index={i}
+                variant={isSpot ? 'spotlight' : 'grid'}
+                reversed={isBotSpot}
+                eager={i < 3}
+                onSelect={setSelected}
+              />
+            </Reveal>
+          </div>;
+        })}
+      </Motion.div>
+
+      {!visible.length && <p className="studio-empty studio-work-empty" role="status">No projects in this category.</p>}
+      {filter === 'all' && filtered.length > 5 && (
+        <div className="studio-work-more">
+          <button type="button" className="studio-work-expand-btn" onClick={() => setExpanded(!expanded)}>
+            <span>{expanded ? 'Show fewer projects' : `Explore all ${filtered.length} projects`}</span>
+            <span className="studio-work-expand-icon" aria-hidden="true"><Arrow down={!expanded} /></span>
+          </button>
+        </div>
+      )}
+      {selected && <ProjectDialog key={selected.id} project={selected} onClose={() => setSelected(null)} />}
     </div>
-    <Motion.div key={filter} className="studio-project-grid" initial={{ opacity: .65 }} animate={{ opacity: 1 }} transition={{ duration: .25 }}>
-      {visible.map((project, i) => <div key={project.id} className={'studio-work-item item-' + (i % 4)}><Reveal delay={(i % 2) * .12} distance={42}>
-        <button type="button" className="studio-project-card" onClick={() => setSelected(project)}>
-          <div className="studio-project-media">
-            <ProjectVisual project={project} index={i} eager={i < 2} />
-            <span className="studio-project-hover">View case study <Arrow /></span>
-          </div>
-          <div className="studio-project-body">
-            <div className="studio-project-caption">
-              <div>
-                <span className="studio-project-type">{PROJECT_TYPES[project.id] || 'Digital project'} · {project.date}</span>
-                <h3>{project.title}</h3>
-              </div>
-              <span className="studio-card-arrow"><Arrow /></span>
-            </div>
-            {project.tags?.length > 0 && (
-              <div className="studio-project-tags" aria-hidden="true">
-                {project.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
-                {project.tags.length > 3 && <span>+{project.tags.length - 3}</span>}
-              </div>
-            )}
-          </div>
-        </button>
-      </Reveal></div>)}
-    </Motion.div>
-    {!visible.length && <p className="studio-empty" role="status">No projects in this category.</p>}
-    {filter === 'all' && filtered.length > 4 && <button type="button" className="studio-outline-button studio-all-work" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'Explore all ' + filtered.length + ' projects'} <Arrow down={!expanded} /></button>}
-    {selected && <ProjectDialog key={selected.id} project={selected} onClose={() => setSelected(null)} />}
   </section>;
 }
 
