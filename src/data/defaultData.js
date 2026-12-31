@@ -1,5 +1,5 @@
 export const DEFAULT_PORTFOLIO_DATA = {
-  dataVersion: "2026-12-28_v10",
+  dataVersion: "2026-12-31_v11",
   hero: {
     greeting: "Hello, I'm",
     name: "Ganindu Pabasara",
@@ -171,19 +171,6 @@ export const DEFAULT_PORTFOLIO_DATA = {
       status: "completed",
       isPinned: true,
       order: 8
-    },
-    {
-      id: "proj_7",
-      title: "The Sapphire Story",
-      date: "Sept 2026",
-      images: ["/images/ceyblu_web.png", "/images/ceyblu_gems.png"],
-      desc: "A complete e-commerce platform for a Sri Lankan sapphire and gemstone business, built in two weeks with client-approved UI. Next.js luxury storefront (catalog with filtering, cart & checkout, custom gem inquiries, wishlist, order tracking) backed by a Laravel 12 REST API with Sanctum auth and MySQL, plus a staff-only React/Redux ERP covering inventory, sales, HR, finance and reports with QR/barcode scanning, PDF invoicing and Excel exports — all shipped through GitHub Actions CI/CD to cPanel.",
-      tags: ["Next.js", "Laravel", "React", "TypeScript", "MySQL", "Redux Toolkit", "Tailwind", "Sanctum", "GitHub Actions"],
-      link: "https://thesapphirestory.com",
-      repo: "https://github.com/Ganindu-ui/CeyBlu-Gem-Site.git",
-      status: "completed",
-      isPinned: false,
-      order: 9
     }
   ],
   certificates: [
